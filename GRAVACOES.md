@@ -16,7 +16,7 @@ O nome que a pessoa diz é sempre repetido pela voz sintética, porque não pode
 
 | # | Ficheiro | Quando se ouve | Texto a ler |
 | --- | --- | --- | --- |
-| 1 | `boas_vindas.mp3` | Boas-vindas (ao pegar no telefone) | Olá, bem-vindo à USF Covelo. Está a falar com o assistente de atendimento. Use as teclas de 1 a 4 do comando. Prima 1 para saber como dar entrada na consulta. Prima 2 para saber que documentos trazer. Prima 3 para saber onde fica a sala da consulta. Prima 4 para dar entrada na consulta. Para chamar o secretariado, prima o botão Ajuda, em baixo no comando. |
+| 1 | `boas_vindas.mp3` | Boas-vindas (ao pegar no telefone) | Olá, bem-vindo à USF Covelo. Está a falar com o assistente de atendimento. Use as teclas de 1 a 4 do comando. Prima 1 para saber como dar entrada na consulta. Prima 2 para saber que documentos trazer. Prima 3 para saber onde fica a sala da consulta. Prima 4 para dar entrada na consulta. Para ouvir esta mensagem de novo, prima asterisco. Para chamar o secretariado, prima o botão Ajuda, em baixo no comando. |
 | 2 | `menu_curto.mp3` | Menu curto (depois de cada resposta) | Prima 1, 2, 3 ou 4 para outra opção, asterisco para repetir, ou o botão Ajuda para falar com o secretariado. |
 | 3 | `info_checkin.mp3` | Tecla 1: Como dar entrada na consulta | Dar entrada na consulta envolve fornecer o seu cartão de cidadão e a confirmação da consulta. |
 | 4 | `info_docs.mp3` | Tecla 2: O que trazer para a consulta | Os documentos necessários para a consulta são o cartão de cidadão para dar entrada na consulta e os exames requisitados pelo médico. |
