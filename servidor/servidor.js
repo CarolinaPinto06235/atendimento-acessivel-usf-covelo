@@ -25,10 +25,28 @@ const MAX_CORPO = 1024 * 1024; // 1 MB por mensagem
 const TIPOS = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
   ".json": "application/json; charset=utf-8", ".webmanifest": "application/manifest+json", ".png": "image/png",
-  ".svg": "image/svg+xml", ".ico": "image/x-icon", ".mp4": "video/mp4", ".webm": "video/webm", ".md": "text/plain; charset=utf-8"
+  ".svg": "image/svg+xml", ".ico": "image/x-icon", ".mp4": "video/mp4", ".webm": "audio/webm", ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".wav": "audio/wav", ".ogg": "audio/ogg", ".md": "text/plain; charset=utf-8"
 };
 /* Ficheiros que nunca são servidos */
 const PROIBIDO = /(^|[\\/])(\.git|servidor|instalar|node_modules)([\\/]|$)|(^|[\\/])\./;
+
+/* Gravações da voz do telefone: pasta audios/ (guardadas no disco, porque não têm dados pessoais) */
+const PASTA_AUDIOS = path.join(RAIZ, "audios");
+const EXT_AUDIO = ["mp3", "m4a", "wav", "ogg", "webm"];
+const ID_AUDIO = /^[a-z0-9_]{1,40}$/;
+const local = req => ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress);
+function listaAudios() {
+  const out = {};
+  try {
+    for (const f of fs.readdirSync(PASTA_AUDIOS)) {
+      const m = /^([a-z0-9_]{1,40})\.(mp3|m4a|wav|ogg|webm)$/.exec(f); if (!m) continue;
+      const v = Math.round(fs.statSync(path.join(PASTA_AUDIOS, f)).mtimeMs);
+      out[m[1]] = "audios/" + f + "?v=" + v;
+    }
+  } catch (e) {}
+  return out;
+}
+function apagarAudio(id) { for (const e of EXT_AUDIO) { try { fs.unlinkSync(path.join(PASTA_AUDIOS, id + "." + e)); } catch (err) {} } }
 
 let estado = null;                 // último estado partilhado {rev, next, chats, reqs, entradas, calls}
 const clientes = new Map();        // id -> {res, funcao, presenca, desde}
@@ -38,11 +56,11 @@ function difundir(m, excetoId) { for (const [id, c] of clientes) if (id !== exce
 function listaClientes() { return [...clientes.values()].map(c => ({funcao: c.funcao, presenca: c.presenca || null})); }
 function avisarLigados() { difundir({type: "peers", lista: listaClientes()}); }
 
-function lerCorpo(req) {
+function lerCorpo(req, max, binario) {
   return new Promise((ok, falha) => {
     let tam = 0; const partes = [];
-    req.on("data", d => { tam += d.length; if (tam > MAX_CORPO) { falha(new Error("grande")); req.destroy(); } else partes.push(d); });
-    req.on("end", () => ok(Buffer.concat(partes).toString("utf8")));
+    req.on("data", d => { tam += d.length; if (tam > (max || MAX_CORPO)) { falha(new Error("grande")); req.destroy(); } else partes.push(d); });
+    req.on("end", () => ok(binario ? Buffer.concat(partes) : Buffer.concat(partes).toString("utf8")));
     req.on("error", falha);
   });
 }
@@ -87,6 +105,23 @@ async function api(req, res, url) {
     } else if (m.type === "hello") {
       if (c && estado) enviar(c.res, {type: "state", data: estado});
     }
+    return json(res, 200, {ok: true});
+  }
+  if (url.pathname === "/api/audios" && req.method === "GET") return json(res, 200, listaAudios());
+
+  if (url.pathname === "/api/audio" && (req.method === "POST" || req.method === "DELETE")) {
+    if (!local(req)) return json(res, 403, {ok: false, erro: "As gravações só se mudam no computador do servidor."});
+    const id = String(url.searchParams.get("id") || ""), ext = String(url.searchParams.get("ext") || "").toLowerCase();
+    if (!ID_AUDIO.test(id)) return json(res, 400, {ok: false});
+    if (req.method === "DELETE") { apagarAudio(id); difundir({type: "audios"}); return json(res, 200, {ok: true}); }
+    if (!EXT_AUDIO.includes(ext)) return json(res, 400, {ok: false});
+    let corpo;
+    try { corpo = await lerCorpo(req, 10 * 1024 * 1024, true); } catch (e) { return json(res, 413, {ok: false}); }
+    if (!corpo.length) return json(res, 400, {ok: false});
+    fs.mkdirSync(PASTA_AUDIOS, {recursive: true});
+    apagarAudio(id);
+    fs.writeFileSync(path.join(PASTA_AUDIOS, id + "." + ext), corpo);
+    difundir({type: "audios"});
     return json(res, 200, {ok: true});
   }
   json(res, 404, {ok: false});

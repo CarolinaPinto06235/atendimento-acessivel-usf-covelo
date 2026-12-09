@@ -137,3 +137,13 @@ A aplicação pode ser instalada nos computadores da USF. Os passos estão em **
 - **Instaladores para Windows** (`instalar/`): modo quiosque em ecrã inteiro no Edge, arranque automático, regra da firewall e atalho «Secretariado USF Covelo».
 - **Aplicação instalável e sem rede:** tem manifesto e um *service worker*. O Edge e o Chrome oferecem «Instalar aplicação». Se a rede falhar, o ecrã continua a mostrar a informação e volta a ligar sozinho.
 - A versão no GitHub Pages e no claude.ai continua a funcionar como demonstração, sem servidor.
+
+## Voz humana no telefone
+
+As frases do telefone podem ser gravadas por uma pessoa, tal como os vídeos de língua gestual. A lista das 36 frases, com o texto exato e o nome de cada ficheiro, está em **[GRAVACOES.md](GRAVACOES.md)**.
+
+- **Gravar:** na consola do secretariado, «Voz do telefone: gravações → Ver e gravar as frases». Cada frase tem os botões **● Gravar**, **Carregar ficheiro**, **▶ Ouvir** e **Apagar**, e um contador «X de 36 gravadas».
+  - No programa instalado, só se grava no computador do servidor; as gravações ficam na pasta `audios/`.
+  - No claude.ai, ficam guardadas com a aplicação.
+  - No GitHub Pages, põem-se os ficheiros na pasta `audios/`.
+- **No telefone:** usa a gravação quando existe e a voz sintética quando falta. Os números de utente e as senhas são ditos juntando as gravações dos algarismos (zero a nove) e da letra A. O nome dito pela pessoa é sempre lido pela voz sintética.

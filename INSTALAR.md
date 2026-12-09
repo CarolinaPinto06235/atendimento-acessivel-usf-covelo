@@ -71,6 +71,10 @@ O programa já reconhece os algarismos 0–9, `*`, `#`, a tecla `A` (Ajuda) e a 
 
 Se o auscultador não tiver gancho, o telefone «pega» com qualquer tecla e «pousa» sozinho ao fim de 3 minutos sem uso.
 
+### Gravar a voz do telefone
+
+No **computador do servidor**, abra a consola do secretariado e use «Voz do telefone: gravações → Ver e gravar as frases». As gravações ficam na pasta `audios` e passam logo para o telefone. O texto de cada frase está em `GRAVACOES.md`.
+
 ## 5. Televisão da sala de espera
 
 Execute `instalar\Instalar-Sala-de-Espera.bat`, escreva o nome ou o IP do computador do secretariado e entre com o código do ecrã tátil.

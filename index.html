@@ -320,6 +320,11 @@ details.sim summary{cursor:pointer;font-size:.85em;color:var(--muted)}
 .screen[dir="rtl"] .keypad,.screen[dir="rtl"] .kbd,.screen[dir="rtl"] .numfield,.screen[dir="rtl"] input,.screen[dir="rtl"] .summary dd{direction:ltr}
 .screen[dir="rtl"] .summary dd{text-align:right}
 .langtag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--azul-claro);color:var(--azul);font-size:.8em;font-weight:700}
+.grav{display:grid;gap:6px;padding:12px 0;border-bottom:1px solid var(--line)}
+.grav q{display:block;quotes:"«" "»";background:var(--azul-claro);color:var(--azul);border-radius:10px;padding:10px 12px;font-size:1.02em}
+.grav .row{gap:8px;align-items:center;flex-wrap:wrap}
+.grav-g{margin-top:14px;font-weight:700;color:var(--verde);font-size:.85em;letter-spacing:.06em;text-transform:uppercase}
+.rec{background:#b3261e;border-color:#b3261e;color:#fff}
 .consent{display:flex;gap:12px;align-items:flex-start;margin-top:4px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);cursor:pointer;font-size:.98em}
 .consent input{width:26px;height:26px;flex:none;margin-top:2px;accent-color:var(--verde)}
 .consent.need{border-color:var(--terra);background:#fdf3ec}
@@ -662,6 +667,15 @@ footer .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px
         <div class="quick" id="video-langs" style="margin-top:8px"></div>
         <div id="video-list" style="margin-top:6px"></div>
         <p class="hint" id="video-hint"></p>
+      </div>
+      <div class="card" id="grav-card">
+        <div class="row" style="justify-content:space-between"><h3>Voz do telefone: gravações</h3><span class="pill" id="grav-count"></span></div>
+        <p class="muted" style="margin-top:6px">Grave cada frase com a sua voz, lendo exatamente o texto indicado. Quando uma frase tem gravação, o telefone usa-a; as que faltam são ditas pela voz sintética. O nome dito pela pessoa é sempre lido pela voz sintética.</p>
+        <details id="grav-det" style="margin-top:8px">
+          <summary class="btn ghost small" style="display:inline-flex">Ver e gravar as frases</summary>
+          <div id="grav-list" style="margin-top:6px"></div>
+          <p class="hint" id="grav-hint"></p>
+        </details>
       </div>
     </div>
     <div class="stack" style="gap:18px">
@@ -1487,7 +1501,7 @@ function afterChange(prev, local) {
   if (answered.length && role === "ecra") {
     const r = answered[0];
     if (r.tipo === "interprete") toast(t("th_desk"), t("toast_interp"));
-    else if (voice.offHook && !call.pc) { setVState("secretariado"); say("O secretariado atendeu. Está agora a falar com um funcionário."); }
+    else if (voice.offHook && !call.pc) { setVState("secretariado"); say(G("atendeu")); }
   }
   if (store.calls.length > prev.calls.length) boardFlash = true;
   renderAll();
@@ -1950,7 +1964,64 @@ async function speakPT(text) {
   } catch (e) {}
 }
 
-const voice = {offHook: false, state: "pousado", last: "", activity: "", nome: "", utente: "", tel: ""};
+const voice = {offHook: false, state: "pousado", last: "", lastParts: null, activity: "", nome: "", utente: "", tel: ""};
+/* ================= Gravações da voz do telefone =================
+   Cada frase do telefone pode ser gravada por uma pessoa (ficheiro audios/<id>.mp3, .m4a, .wav, .ogg ou .webm).
+   Se a gravação existir, o telefone usa-a; se não, usa a voz sintética em português de Portugal.
+   Os números de utente e as senhas são ditos juntando as gravações dos algarismos (zero a nove) e da letra A.
+   O nome dito pela pessoa é sempre lido pela voz sintética. */
+const GRAV = [
+  {id: "boas_vindas", grupo: "Menu", titulo: "Boas-vindas (ao pegar no telefone)", texto: BOAS_VINDAS},
+  {id: "menu_curto", grupo: "Menu", titulo: "Menu curto (depois de cada resposta)", texto: MENU_CURTO},
+  ...FRASES.slice(0, 3).map((f, i) => ({id: "info_" + f.id, grupo: "Menu", titulo: `Tecla ${i + 1}: ${f.titulo}`, texto: f.texto})),
+  {id: "tecla_invalida", grupo: "Menu", titulo: "Tecla sem opção", texto: "Essa tecla não tem opção."},
+  {id: "pedir_nome", grupo: "Dar entrada", titulo: "Pedir o nome", texto: "Para dar entrada na consulta, preciso de algumas informações sobre si. Diga o seu nome depois do sinal."},
+  {id: "ouvi_nome", grupo: "Dar entrada", titulo: "Antes de repetir o nome", texto: "Ouvi o seguinte nome:"},
+  {id: "confirmar_nome", grupo: "Dar entrada", titulo: "Confirmar o nome", texto: "Prima 1 para confirmar, ou 2 para dizer de novo."},
+  {id: "sem_nome", grupo: "Dar entrada", titulo: "Não ouviu o nome", texto: "Não consegui ouvir o seu nome. Não faz mal: o secretariado confirma-o pelo número de utente."},
+  {id: "pedir_utente", grupo: "Dar entrada", titulo: "Pedir o número de utente", texto: "Marque o seu número de utente, com 9 algarismos, e prima cardinal. O número está no cartão de cidadão."},
+  {id: "utente_e", grupo: "Dar entrada", titulo: "Antes de repetir o número", texto: "O seu número de utente é"},
+  {id: "confirmar_utente", grupo: "Dar entrada", titulo: "Confirmar o número", texto: "Prima 1 para confirmar, ou 2 para corrigir."},
+  {id: "utente_invalido", grupo: "Dar entrada", titulo: "Número com algarismos a menos", texto: "O número de utente tem 9 algarismos. Marque de novo e prima cardinal."},
+  {id: "utente_apagado", grupo: "Dar entrada", titulo: "Número apagado", texto: "Número apagado. Marque de novo o seu número de utente e prima cardinal."},
+  {id: "pedir_tel", grupo: "Dar entrada", titulo: "Telemóvel para SMS (com consentimento)", texto: "Se quiser receber uma mensagem no telemóvel quando o médico estiver pronto, marque o número e prima cardinal. Ao marcar o número, autoriza que seja usado só para este aviso; depois do aviso é apagado. Se não quiser, prima asterisco."},
+  {id: "tel_invalido", grupo: "Dar entrada", titulo: "Telemóvel inválido", texto: "O telemóvel tem 9 algarismos e começa por 9. Marque de novo e prima cardinal, ou prima asterisco se não quiser mensagem."},
+  {id: "entrada_registada", grupo: "Dar entrada", titulo: "Entrada registada (antes da senha)", texto: "A sua entrada está registada com a senha"},
+  {id: "vai_receber_sms", grupo: "Dar entrada", titulo: "Vai receber SMS", texto: "Vai receber uma mensagem quando o médico estiver pronto."},
+  {id: "transferir", grupo: "Dar entrada", titulo: "Passar ao secretariado", texto: "Vou passar a chamada ao secretariado, que já tem o seu nome e número de utente. Aguarde um momento."},
+  {id: "ligar_secretariado", grupo: "Secretariado", titulo: "Botão Ajuda", texto: "Vou ligar ao secretariado. Aguarde um momento, por favor."},
+  {id: "atendeu", grupo: "Secretariado", titulo: "O secretariado atendeu", texto: "O secretariado atendeu. Está agora a falar com um funcionário."},
+  {id: "ocupado", grupo: "Secretariado", titulo: "Secretariado ocupado (ao fim de 1 minuto)", texto: "O secretariado está ocupado neste momento. Continue em linha, ou pouse o telefone e dirija-se ao balcão."},
+  {id: "chamada_terminou", grupo: "Secretariado", titulo: "Chamada terminada", texto: "A chamada com o secretariado terminou. Pode pousar o telefone, ou prima cardinal para ouvir o menu."},
+  {id: "sem_microfone", grupo: "Secretariado", titulo: "Microfone do telefone avariado", texto: "O secretariado tentou atender, mas o microfone do telefone não está a funcionar. Pouse o telefone e dirija-se ao balcão, por favor."},
+  ...["zero", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove"].map((w, i) => ({id: "num_" + i, grupo: "Algarismos e letra (para números e senhas)", titulo: "Algarismo " + i, texto: w.charAt(0).toUpperCase() + w.slice(1) + "."})),
+  {id: "letra_a", grupo: "Algarismos e letra (para números e senhas)", titulo: "Letra A (das senhas)", texto: "A."}
+];
+const GRAV_BY = Object.fromEntries(GRAV.map(g => [g.id, g]));
+const AUDIO_EXT = ["mp3", "m4a", "wav", "ogg", "webm"];
+let audios = {}, audiosLocal = {}, audioDoc = null, audioSrvList = false;
+const G = id => ({g: id});
+const audioSrc = id => audios[id] ? "/_blob/" + encodeURIComponent(audios[id]) : (audiosLocal[id] || null);
+const digitsRecorded = () => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].every(i => audioSrc("num_" + i)) && !!audioSrc("letra_a");
+const phoneAudio = new Audio();
+let sayToken = 0;
+function playClip(url, token) {
+  return new Promise(ok => {
+    if (token !== sayToken) return ok();
+    phoneAudio.onended = phoneAudio.onerror = () => ok();
+    phoneAudio.src = url; phoneAudio.play().catch(() => ok());
+  });
+}
+function partText(p) { return typeof p === "string" ? p : p.g ? GRAV_BY[p.g].texto : p.t != null ? p.t : spaced(p.n); }
+async function playPart(p, token) {
+  if (token !== sayToken) return;
+  if (p && p.g && audioSrc(p.g)) return playClip(audioSrc(p.g), token);
+  if (p && p.n != null && digitsRecorded()) {
+    for (const ch of String(p.n)) { if (token !== sayToken) return; const id = /\d/.test(ch) ? "num_" + ch : /a/i.test(ch) ? "letra_a" : null; if (id) await playClip(audioSrc(id), token); }
+    return;
+  }
+  return speakPT(partText(p));
+}
 const BR = {"1": "⠼⠁", "2": "⠼⠃", "3": "⠼⠉", "4": "⠼⠙", "5": "⠼⠑", "6": "⠼⠋", "7": "⠼⠛", "8": "⠼⠓", "9": "⠼⠊", "0": "⠼⠚", "*": "⠔", "#": "⠼"};
 const PAD_LABEL = {"*": "Repetir", "#": "Confirmar"};
 ["1","2","3","4","5","6","7","8","9","*","0","#"].forEach(k => {
@@ -1970,7 +2041,7 @@ const V_MENU = {
   tel: [["0–9", "Marcar o telemóvel"], ["#", "Confirmar"], ["*", "Não quero SMS"]],
   nome: [["#", "Continuar sem dizer o nome"]]
 };
-function stopVoice() { try { if (tts) tts.stop(); } catch (e) {} try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} stopListening(); }
+function stopVoice() { sayToken++; try { phoneAudio.pause(); } catch (e) {} try { if (tts) tts.stop(); } catch (e) {} try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} stopListening(); }
 function renderPhone(listening) {
   $("#phonebox").classList.toggle("off", voice.offHook);
   $("#btn-hook").textContent = voice.offHook ? "Pousar o telefone" : "Pegar no telefone";
@@ -1984,14 +2055,21 @@ function renderPhone(listening) {
   if (voice.offHook) { const li = el("li", "help"); li.appendChild(el("b", null, "⠁")); li.appendChild(document.createTextNode("Ajuda: falar com o secretariado")); ul.appendChild(li); }
 }
 function setVState(s, act) { voice.state = s; if (act != null) voice.activity = act; renderPhone(); sendPresence(); }
-async function say(text) { voice.last = text; $("#voz-now").textContent = text; renderPhone(); await speakPT(text); }
+async function say(parts) {
+  if (!Array.isArray(parts)) parts = [parts];
+  const token = ++sayToken;
+  voice.lastParts = parts; voice.last = parts.map(partText).join(" ").replace(/\s+/g, " ").trim();
+  $("#voz-now").textContent = voice.last; renderPhone();
+  for (const p of parts) { if (token !== sayToken) return; await playPart(p, token); }
+}
+const sayAgain = () => say(voice.lastParts || voice.last);
 function pickUp() {
   if (voice.offHook) return;
   voice.offHook = true; voice.nome = ""; voice.utente = ""; voice.tel = "";
   signerMain.stop(); $("#video-main").pause();
-  setVState("menu", "A ouvir o menu"); say(BOAS_VINDAS); bumpVoiceIdle();
+  setVState("menu", "A ouvir o menu"); say(G("boas_vindas")); bumpVoiceIdle();
 }
-function hangUp() { if (!voice.offHook) return; endVoiceCall(true, "pousou"); clearInterval(ringback.t); clearTimeout(voiceIdle); stopVoice(); clearTimeout(waitTyped.t); voice.offHook = false; voice.nome = ""; voice.utente = ""; voice.tel = ""; voice.last = ""; $("#voz-now").textContent = ""; $("#voz-num").textContent = ""; setVState("pousado", ""); bumpIdle(); }
+function hangUp() { if (!voice.offHook) return; endVoiceCall(true, "pousou"); clearInterval(ringback.t); clearTimeout(voiceIdle); stopVoice(); clearTimeout(waitTyped.t); voice.offHook = false; voice.nome = ""; voice.utente = ""; voice.tel = ""; voice.last = ""; voice.lastParts = null; $("#voz-now").textContent = ""; $("#voz-num").textContent = ""; setVState("pousado", ""); bumpIdle(); }
 $("#btn-hook").addEventListener("click", () => voice.offHook ? hangUp() : pickUp());
 
 let rec = null;
@@ -2014,7 +2092,7 @@ $("#form-sim").addEventListener("submit", e => {
 });
 async function askName() {
   setVState("nome", "A dar entrada: a dizer o nome");
-  await say("Para dar entrada na consulta, preciso de algumas informações sobre si. Diga o seu nome depois do sinal.");
+  await say(G("pedir_nome"));
   if (voice.state !== "nome") return;
   beep();
   listenOnce(v => { if (voice.state !== "nome") return; if (v) gotName(v); else waitTyped(); });
@@ -2025,17 +2103,17 @@ function waitTyped() {
   clearTimeout(waitTyped.t);
   waitTyped.t = setTimeout(() => { if (voice.state === "nome") noName(); }, 15000);
 }
-function gotName(v) { voice.nome = v.trim().replace(/\s+/g, " ").slice(0, 80); setVState("conf-nome"); say(`Ouvi: ${voice.nome}. Prima 1 para confirmar, ou 2 para dizer de novo.`); }
-function noName() { voice.nome = ""; say("Não consegui ouvir o seu nome. Não faz mal: o secretariado confirma-o pelo número de utente.").then(askUtente); }
-function askUtente() { voice.utente = ""; setVState("utente", "A dar entrada: a marcar o n.º de utente"); say("Marque o seu número de utente, com 9 algarismos, e prima cardinal. O número está no cartão de cidadão."); }
-function confirmData() { setVState("conf-utente"); say(`${voice.nome ? "O seu nome é " + voice.nome + ", e o" : "O"} seu número de utente é ${spaced(voice.utente)}. Prima 1 para confirmar, ou 2 para corrigir.`); }
-function askTel() { voice.tel = ""; setVState("tel", "A dar entrada: telemóvel para SMS"); say("Se quiser receber uma mensagem no telemóvel quando o médico estiver pronto, marque o número e prima cardinal. Ao marcar o número, autoriza que seja usado só para este aviso; depois do aviso é apagado. Se não quiser, prima asterisco."); }
+function gotName(v) { voice.nome = v.trim().replace(/\s+/g, " ").slice(0, 80); setVState("conf-nome"); say([G("ouvi_nome"), {t: voice.nome + "."}, G("confirmar_nome")]); }
+function noName() { voice.nome = ""; say(G("sem_nome")).then(askUtente); }
+function askUtente() { voice.utente = ""; setVState("utente", "A dar entrada: a marcar o n.º de utente"); say(G("pedir_utente")); }
+function confirmData() { setVState("conf-utente"); say([G("utente_e"), {n: voice.utente}, G("confirmar_utente")]); }
+function askTel() { voice.tel = ""; setVState("tel", "A dar entrada: telemóvel para SMS"); say(G("pedir_tel")); }
 function finishEntrada() {
   const r = registarEntrada({origem: "voz", nome: voice.nome, utente: voice.utente, phone: voice.tel});
   const id = uid(); mine.add(id);
   mutate(() => store.reqs.push({id, tipo: "transferencia", ref: r.id, origem: "Telefone", detalhe: `${voice.nome || "Nome por confirmar"} · n.º utente ${voice.utente}${voice.tel ? " · SMS autorizada para " + maskPhone(voice.tel) : " · sem SMS"} · senha ${r.code}`, status: "pendente", t: Date.now()}));
   setVState("transferir", "Entrada " + r.code + ": a transferir para o secretariado");
-  say(`A sua entrada está registada com a senha ${spaced(r.code)}. ${voice.tel ? "Vai receber uma mensagem quando o médico estiver pronto. " : ""}Vou passar a chamada ao secretariado, que já tem o seu nome e número de utente. Aguarde um momento.`).then(ringback);
+  say([G("entrada_registada"), {n: r.code}, ...(voice.tel ? [G("vai_receber_sms")] : []), G("transferir")]).then(ringback);
 }
 function beep(freq, dur) { try { const ac = new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = freq || 880; g.gain.value = .12; o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + (dur || .18)); setTimeout(() => ac.close(), 1200); } catch (e) {} }
 function pressKey(k) {
@@ -2046,29 +2124,29 @@ function pressKey(k) {
     const id = uid(); mine.add(id);
     mutate(() => store.reqs.push({id, tipo: "chamada", origem: "Telefone", detalhe: "Pessoa cega pede para falar com o secretariado" + (voice.utente ? " · n.º utente " + voice.utente : ""), status: "pendente", t: Date.now()}));
     setVState("transferir", "A ligar ao secretariado");
-    return say("Vou ligar ao secretariado. Aguarde um momento, por favor.").then(ringback);
+    return say(G("ligar_secretariado")).then(ringback);
   }
   const s = voice.state;
-  if (s === "secretariado" || s === "transferir") { if (k === "*" && call.state !== "em-chamada") say(voice.last); return; }
-  if (s === "conf-nome") { if (k === "1") return askUtente(); if (k === "2") return askName(); if (k === "*") return say(voice.last); return; }
+  if (s === "secretariado" || s === "transferir") { if (k === "*" && call.state !== "em-chamada") sayAgain(); return; }
+  if (s === "conf-nome") { if (k === "1") return askUtente(); if (k === "2") return askName(); if (k === "*") return sayAgain(); return; }
   if (s === "utente") {
     if (/\d/.test(k)) { stopVoice(); if (voice.utente.length < 9) voice.utente += k; renderPhone(); return; }
-    if (k === "#") { if (/^\d{9}$/.test(voice.utente)) return confirmData(); voice.utente = ""; renderPhone(); return say("O número de utente tem 9 algarismos. Marque de novo e prima cardinal."); }
-    if (k === "*") { voice.utente = ""; renderPhone(); return say("Número apagado. Marque de novo o seu número de utente e prima cardinal."); }
+    if (k === "#") { if (/^\d{9}$/.test(voice.utente)) return confirmData(); voice.utente = ""; renderPhone(); return say(G("utente_invalido")); }
+    if (k === "*") { voice.utente = ""; renderPhone(); return say(G("utente_apagado")); }
   }
-  if (s === "conf-utente") { if (k === "1") return askTel(); if (k === "2") return askUtente(); if (k === "*") return say(voice.last); return; }
+  if (s === "conf-utente") { if (k === "1") return askTel(); if (k === "2") return askUtente(); if (k === "*") return sayAgain(); return; }
   if (s === "tel") {
     if (/\d/.test(k)) { stopVoice(); if (voice.tel.length < 9) voice.tel += k; renderPhone(); return; }
-    if (k === "#") { if (/^9\d{8}$/.test(voice.tel)) return finishEntrada(); voice.tel = ""; renderPhone(); return say("O telemóvel tem 9 algarismos e começa por 9. Marque de novo e prima cardinal, ou prima asterisco se não quiser mensagem."); }
+    if (k === "#") { if (/^9\d{8}$/.test(voice.tel)) return finishEntrada(); voice.tel = ""; renderPhone(); return say(G("tel_invalido")); }
     if (k === "*") { voice.tel = ""; return finishEntrada(); }
   }
   if (s === "nome") { if (k === "*") return askName(); if (k === "#") { stopListening(); clearTimeout(waitTyped.t); return noName(); } return; }
-  if (k === "*") return say(voice.last);
-  if (k === "#") return say(MENU_CURTO);
+  if (k === "*") return sayAgain();
+  if (k === "#") return say(G("menu_curto"));
   const f = {"1": FRASES[0], "2": FRASES[1], "3": FRASES[2]}[k];
-  if (f) { setVState("menu", "Ouviu: " + f.titulo.toLowerCase()); return say(f.texto + " " + MENU_CURTO); }
+  if (f) { setVState("menu", "Ouviu: " + f.titulo.toLowerCase()); return say([G("info_" + f.id), G("menu_curto")]); }
   if (k === "4") return askName();
-  say("Essa tecla não tem opção. " + MENU_CURTO);
+  say([G("tecla_invalida"), G("menu_curto")]);
 }
 document.addEventListener("keydown", e => {
   if (KEYTEST) toast("Tecla do telefone", `key="${e.key}" · code="${e.code}"`);
@@ -2124,7 +2202,7 @@ async function onOffer(m) {
   if (role !== "ecra") return;
   if (!voice.offHook || !["transferir", "secretariado"].includes(voice.state) || call.pc) return sendSignal({kind: "bye", para: m.de, reqId: m.reqId, motivo: "indisponivel"});
   let stream;
-  try { stream = await micro(); } catch (e) { sendSignal({kind: "bye", para: m.de, reqId: m.reqId, motivo: "sem-microfone"}); return say("O secretariado tentou atender, mas o microfone do telefone não está a funcionar. Pouse o telefone e dirija-se ao balcão, por favor."); }
+  try { stream = await micro(); } catch (e) { sendSignal({kind: "bye", para: m.de, reqId: m.reqId, motivo: "sem-microfone"}); return say(G("sem_microfone")); }
   const pc = newPC(); Object.assign(call, {pc, stream, reqId: m.reqId, peer: m.de, state: "a-ligar"});
   stream.getTracks().forEach(tr => pc.addTrack(tr, stream));
   await pc.setRemoteDescription({type: "offer", sdp: m.sdp});
@@ -2162,7 +2240,7 @@ function endVoiceCall(avisar, motivo) {
   clearInterval(call.timer);
   Object.assign(call, {pc: null, stream: null, reqId: null, peer: null, state: "livre", t0: 0, timer: null});
   const a = $("#call-audio"); try { a.pause(); a.srcObject = null; } catch (e) {}
-  if (role === "ecra" && voice.offHook && estava === "em-chamada") { setVState("menu", "Chamada com o secretariado terminada"); say("A chamada com o secretariado terminou. Pode pousar o telefone, ou prima cardinal para ouvir o menu."); }
+  if (role === "ecra" && voice.offHook && estava === "em-chamada") { setVState("menu", "Chamada com o secretariado terminada"); say(G("chamada_terminou")); }
   if (role === "secretariado") renderDesk();
 }
 const mmss = ms => { const s = Math.floor(ms / 1000); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); };
@@ -2172,11 +2250,11 @@ function ringback() {
   ringback.t = setInterval(() => {
     if (!voice.offHook || voice.state !== "transferir" || call.state === "em-chamada") return clearInterval(ringback.t);
     n++;
-    if (n === 20) say("O secretariado está ocupado neste momento. Continue em linha, ou pouse o telefone e dirija-se ao balcão.");
+    if (n === 20) say(G("ocupado"));
     else if (!speaking()) beep(440, .5);
   }, 3000);
 }
-function speaking() { try { return window.speechSynthesis && speechSynthesis.speaking; } catch (e) { return false; } }
+function speaking() { if (!phoneAudio.paused && !phoneAudio.ended) return true; try { return window.speechSynthesis && speechSynthesis.speaking; } catch (e) { return false; } }
 
 /* ================= Teclado e auscultador físicos =================
    O teclado Braille USB funciona como um teclado: os algarismos chegam como 0–9.
@@ -2345,6 +2423,98 @@ function renderVideos() {
   });
   $("#video-hint").textContent = assets && dbDoc ? "" : "Para acrescentar vídeos, coloque-os na pasta videos/ do repositório com os nomes indicados.";
 }
+/* ================= Gravações da voz do telefone: carregar, gravar e gerir ================= */
+const isLoopback = () => /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+const canSaveAudio = () => (srv && isLoopback()) || !!(assets && audioDoc);
+let recState = null, gravTesting = null;
+async function loadAudiosSrv() {
+  try { const r = await fetch("api/audios", {cache: "no-store"}); if (!r.ok) return; audiosLocal = await r.json(); audioSrvList = true; renderGrav(); } catch (e) {}
+}
+function loadAudiosStatic() {
+  if (/claude|anthropic/.test(location.hostname) || audioSrvList) return;
+  GRAV.forEach(g => {
+    const tryExt = i => { if (i >= 3 || audioSrvList) return; const url = `audios/${g.id}.${AUDIO_EXT[i]}`;
+      fetch(url, {method: "HEAD"}).then(r => { if (r.ok) { audiosLocal[g.id] = url; renderGrav(); } else tryExt(i + 1); }).catch(() => {}); };
+    tryExt(0);
+  });
+}
+async function saveAudio(id, blob, ext) {
+  if (srv && isLoopback()) {
+    const r = await fetch(`api/audio?id=${encodeURIComponent(id)}&ext=${ext}`, {method: "POST", body: blob});
+    if (!r.ok) throw new Error("servidor");
+    await loadAudiosSrv();
+  } else if (assets && audioDoc) {
+    const a = await assets.upload(new File([blob], id + "." + ext, {type: blob.type || "audio/" + ext}));
+    const v = {...audios, [id]: a.id}; await audioDoc.set(v); audios = v;
+  } else throw new Error("sem sítio para guardar");
+  renderGrav();
+}
+async function deleteAudio(id) {
+  if (srv && isLoopback()) { await fetch(`api/audio?id=${encodeURIComponent(id)}`, {method: "DELETE"}); await loadAudiosSrv(); }
+  else if (assets && audioDoc) { const v = {...audios}; delete v[id]; await audioDoc.set(v); audios = v; }
+  renderGrav();
+}
+async function startRec(id) {
+  if (recState) return;
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: true, autoGainControl: true}}); }
+  catch (e) { return toast("Sem microfone", "Ligue um microfone ou auricular e permita o microfone no navegador."); }
+  const type = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || "";
+  const mr = new MediaRecorder(stream, type ? {mimeType: type} : undefined), chunks = [];
+  recState = {id, mr, t0: Date.now(), timer: setInterval(() => { const b = $("#rec-" + id); if (b) b.textContent = "■ Parar · " + mmss(Date.now() - recState.t0); }, 250)};
+  mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  mr.onstop = async () => {
+    stream.getTracks().forEach(t => t.stop()); clearInterval(recState.timer);
+    const blob = new Blob(chunks, {type: mr.mimeType || type || "audio/webm"}), ext = /mp4/.test(blob.type) ? "m4a" : /ogg/.test(blob.type) ? "ogg" : "webm";
+    const dur = Date.now() - recState.t0; recState = null;
+    if (dur < 600) { toast("Gravação muito curta", "Carregue em Gravar, leia a frase e carregue em Parar."); return renderGrav(); }
+    try { await saveAudio(id, blob, ext); toast("Gravação guardada", GRAV_BY[id].titulo); } catch (e) { toast("Não foi possível guardar", "Tente de novo."); renderGrav(); }
+  };
+  mr.start(); renderGrav();
+}
+function renderGrav() {
+  const box = $("#grav-list"); if (!box) return;
+  const total = GRAV.length, feitas = GRAV.filter(g => audioSrc(g.id)).length;
+  $("#grav-count").textContent = `${feitas} de ${total} gravadas`; $("#grav-count").className = "pill " + (feitas === total ? "ok" : feitas ? "warn" : "off");
+  const pode = canSaveAudio(), podeGravar = pode && !!(window.MediaRecorder && navigator.mediaDevices);
+  box.innerHTML = ""; let grupo = "";
+  GRAV.forEach(g => {
+    if (g.grupo !== grupo) { grupo = g.grupo; box.appendChild(el("div", "grav-g", grupo)); }
+    const it = el("div", "grav"), src = audioSrc(g.id);
+    const head = el("div", "row"); head.appendChild(el("b", null, g.titulo));
+    head.appendChild(el("span", src ? "pill ok" : "pill off", src ? "Gravada" : "Falta gravar")); it.appendChild(head);
+    it.appendChild(el("q", null, g.texto));
+    const row = el("div", "row");
+    if (src) { const b = el("button", "btn ghost small", gravTesting === g.id ? "■ Parar" : "▶ Ouvir"); b.type = "button";
+      b.addEventListener("click", () => { if (gravTesting === g.id) { phoneAudio.pause(); gravTesting = null; return renderGrav(); } gravTesting = g.id; phoneAudio.onended = phoneAudio.onerror = () => { gravTesting = null; renderGrav(); }; phoneAudio.src = src; phoneAudio.play().catch(() => {}); renderGrav(); }); row.appendChild(b); }
+    if (podeGravar) {
+      const rec = recState && recState.id === g.id;
+      const b = el("button", "btn small" + (rec ? " rec" : ""), rec ? "■ Parar" : src ? "● Gravar de novo" : "● Gravar"); b.type = "button"; b.id = "rec-" + g.id;
+      b.disabled = !!recState && !rec;
+      b.addEventListener("click", () => rec ? recState.mr.stop() : startRec(g.id)); row.appendChild(b);
+    }
+    if (pode) {
+      const inp = el("input"); inp.type = "file"; inp.accept = "audio/*,.mp3,.m4a,.wav,.ogg,.webm"; inp.id = "upa-" + g.id; inp.className = "sr";
+      const lab = el("label", "btn ghost small", "Carregar ficheiro"); lab.setAttribute("for", inp.id); lab.tabIndex = 0;
+      lab.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inp.click(); } });
+      inp.addEventListener("change", async () => {
+        const f = inp.files && inp.files[0]; if (!f) return;
+        const ext = (f.name.split(".").pop() || "").toLowerCase();
+        if (!AUDIO_EXT.includes(ext)) return toast("Formato não aceite", "Use MP3, M4A, WAV, OGG ou WEBM.");
+        if (f.size > 10 * 1024 * 1024) return toast("Ficheiro grande demais", "O máximo é 10 MB por frase.");
+        lab.textContent = "A carregar…";
+        try { await saveAudio(g.id, f, ext); toast("Gravação guardada", g.titulo); } catch (e) { toast("Não foi possível carregar", "Tente de novo."); renderGrav(); }
+      });
+      row.appendChild(inp); row.appendChild(lab);
+      if (src) { const d = el("button", "btn ghost small", "Apagar"); d.type = "button"; d.addEventListener("click", () => deleteAudio(g.id)); row.appendChild(d); }
+    }
+    if (!pode) row.appendChild(el("span", "muted", "Ficheiro: audios/" + g.id + ".mp3"));
+    it.appendChild(row); box.appendChild(it);
+  });
+  $("#grav-hint").textContent = pode ? "Dica: grave num sítio calmo, perto do microfone, e deixe um segundo de silêncio antes de começar a falar."
+    : srv ? "Para gravar ou carregar, abra a consola do secretariado no computador onde está o servidor (http://localhost:8080)."
+    : "Nesta versão de demonstração, as gravações são ficheiros na pasta audios/ do repositório, com os nomes indicados (MP3, M4A ou WAV). Para gravar diretamente aqui, use o programa instalado ou a versão no claude.ai.";
+}
 let boardFlash = false;
 function renderBoard() {
   const last = store.calls[store.calls.length - 1];
@@ -2372,7 +2542,7 @@ function renderLive() {
   $("#live").lastElementChild.textContent = on ? (n > 1 ? `Tempo real · ${n} ecrãs ligados` : "Tempo real · à espera de outros ecrãs") : bc ? "Tempo real entre separadores deste navegador" : "Só neste dispositivo";
   $("#live-chat").classList.toggle("on", on || !!bc);
 }
-function renderAll() { renderThread($("#thread-user"), "utente"); renderDesk(); renderBoard(); renderLive(); scrollThreads(); }
+function renderAll() { renderThread($("#thread-user"), "utente"); renderDesk(); if (role === "secretariado" && !recState && !gravTesting && !$("#grav-list").children.length) renderGrav(); renderBoard(); renderLive(); scrollThreads(); }
 const tickClock = () => { $("#clock").textContent = new Date().toLocaleTimeString("pt-PT", {hour: "2-digit", minute: "2-digit"}); };
 setInterval(tickClock, 1000); tickClock();
 
@@ -2388,6 +2558,7 @@ function handleMsg(m) {
   else if (m.type === "presence" && m.p && m.p.funcao === "ecra") { posto = m.p; postoSeen = Date.now(); renderPosto(); }
   else if (m.type === "typing" && role === "secretariado") { typingUntil = Date.now() + 2500; renderPosto(); setTimeout(renderPosto, 2600); }
   else if (m.type === "rtc") onSignal(m.m);
+  else if (m.type === "audios") loadAudiosSrv();
   else if (m.type === "peers" && Array.isArray(m.lista)) {
     srvPeers = m.lista;
     if (!m.lista.some(c => c.funcao === "ecra")) { posto = null; renderPosto(); }
@@ -2408,9 +2579,10 @@ const SRV_KEY = "usfcovelo-servidor";
 let srvExpected = false; try { srvExpected = localStorage.getItem(SRV_KEY) === location.origin; } catch (e) {}
 function detectSrv() {
   fetch("api/estado", {cache: "no-store"}).then(r => r.ok ? r.json() : null).then(j => {
-    if (j && j.app === "atendimento-usf-covelo") { try { localStorage.setItem(SRV_KEY, location.origin); } catch (e) {} if (!srv) startSrv(); }
+    if (j && j.app === "atendimento-usf-covelo") { try { localStorage.setItem(SRV_KEY, location.origin); } catch (e) {} if (!srv) startSrv(); loadAudiosSrv(); }
     else if (srvExpected) setTimeout(detectSrv, 10000);
-  }).catch(() => { if (srvExpected) { renderLive(); setTimeout(detectSrv, 10000); } });
+    else loadAudiosStatic();
+  }).catch(() => { if (srvExpected) { renderLive(); setTimeout(detectSrv, 10000); } else loadAudiosStatic(); });
 }
 detectSrv();
 
@@ -2477,7 +2649,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !/cla
     setInterval(() => { if (role === "ecra") sendPresence(); }, 30000);
   });
   use("tts").then(t => { if (t) tts = t; findPTVoice(); });
-  use("assets").then(a => { assets = a; renderVideos(); });
+  use("assets").then(a => { assets = a; renderVideos(); renderGrav(); });
   use("db").then(db => {
     if (!db) return;
     try {
@@ -2486,6 +2658,12 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !/cla
       if (typeof dbDoc.onSnapshot === "function") dbDoc.onSnapshot(apply, () => {}); else dbDoc.get().then(apply).catch(() => {});
     } catch (e) { dbDoc = null; }
     renderVideos();
+    try {
+      audioDoc = db.doc("conteudos/audios-telefone");
+      const applyA = sn => { const d = sn && typeof sn.data === "function" ? sn.data() : (sn && sn.data !== undefined ? sn.data : sn); const v = {}; if (d && typeof d === "object") Object.keys(d).forEach(k => { if (GRAV_BY[k] && typeof d[k] === "string" && /^[\w-]{1,80}$/.test(d[k])) v[k] = d[k]; }); audios = v; renderGrav(); };
+      if (typeof audioDoc.onSnapshot === "function") audioDoc.onSnapshot(applyA, () => {}); else audioDoc.get().then(applyA).catch(() => {});
+    } catch (e) { audioDoc = null; }
+    renderGrav();
   });
 })();
 </script>
