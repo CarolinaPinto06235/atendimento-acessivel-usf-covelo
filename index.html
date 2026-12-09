@@ -673,6 +673,7 @@ footer .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px
         <p class="muted" style="margin-top:6px">Grave cada frase com a sua voz, lendo exatamente o texto indicado. Quando uma frase tem gravação, o telefone usa-a; as que faltam são ditas pela voz sintética. O nome dito pela pessoa é sempre lido pela voz sintética.</p>
         <details id="grav-det" style="margin-top:8px">
           <summary class="btn ghost small" style="display:inline-flex">Ver e gravar as frases</summary>
+          <div id="grav-batch" style="margin-top:10px"></div>
           <div id="grav-list" style="margin-top:6px"></div>
           <p class="hint" id="grav-hint"></p>
         </details>
@@ -2426,7 +2427,62 @@ function renderVideos() {
 /* ================= Gravações da voz do telefone: carregar, gravar e gerir ================= */
 const isLoopback = () => /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 const canSaveAudio = () => (srv && isLoopback()) || !!(assets && audioDoc);
-let recState = null, gravTesting = null;
+let recState = null, gravTesting = null, gravPend = [];
+/* Carregar várias gravações de uma vez (por exemplo do Gravador do iPhone, que dá a todas o nome da rua):
+   ouve-se cada uma e escolhe-se a frase a que corresponde. */
+function renderGravBatch() {
+  const box = $("#grav-batch"); if (!box) return; box.innerHTML = "";
+  if (!canSaveAudio()) return;
+  const inp = el("input"); inp.type = "file"; inp.multiple = true; inp.accept = "audio/*,.mp3,.m4a,.wav,.ogg,.webm"; inp.id = "grav-multi"; inp.className = "sr";
+  const lab = el("label", "btn small", "Carregar várias gravações de uma vez"); lab.setAttribute("for", inp.id); lab.tabIndex = 0;
+  lab.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inp.click(); } });
+  inp.addEventListener("change", () => {
+    [...(inp.files || [])].forEach(f => {
+      const ext = (f.name.split(".").pop() || "").toLowerCase(); if (!AUDIO_EXT.includes(ext)) return;
+      const base = f.name.replace(/\.[^.]+$/, "").toLowerCase();
+      gravPend.push({file: f, ext, url: URL.createObjectURL(f), id: GRAV_BY[base] ? base : ""});
+    });
+    gravPend.sort((a, b) => a.file.name.localeCompare(b.file.name, "pt", {numeric: true}));
+    renderGravBatch();
+  });
+  box.appendChild(inp); box.appendChild(lab);
+  if (!gravPend.length) return;
+  const list = el("div"); list.style.cssText = "margin-top:10px;display:grid;gap:8px;padding:12px;border:1.5px dashed var(--line);border-radius:12px";
+  list.appendChild(el("b", null, "Ouça cada gravação e escolha a frase correspondente"));
+  const usados = new Set(gravPend.map(x => x.id).filter(Boolean));
+  gravPend.forEach((x, i) => {
+    const row = el("div", "row"); row.style.cssText = "gap:8px;align-items:center;flex-wrap:wrap";
+    const play = el("button", "btn ghost small", "▶ Ouvir"); play.type = "button";
+    play.addEventListener("click", () => { phoneAudio.onended = phoneAudio.onerror = null; phoneAudio.src = x.url; phoneAudio.play().catch(() => {}); });
+    row.appendChild(play);
+    row.appendChild(el("span", "muted", (i + 1) + ". " + x.file.name));
+    const sel = el("select"); sel.className = "field"; sel.style.cssText = "font-size:.95em;padding:6px 8px;max-width:340px";
+    sel.setAttribute("aria-label", "Frase da gravação " + (i + 1));
+    const o0 = el("option", null, "— escolha a frase —"); o0.value = ""; sel.appendChild(o0);
+    let grupo = null, og = null;
+    GRAV.forEach(g => {
+      if (g.grupo !== grupo) { grupo = g.grupo; og = document.createElement("optgroup"); og.label = grupo; sel.appendChild(og); }
+      const o = el("option", null, g.titulo + (audioSrc(g.id) ? " (já gravada)" : "") + (usados.has(g.id) && g.id !== x.id ? " (escolhida noutra)" : ""));
+      o.value = g.id; o.title = g.texto; og.appendChild(o);
+    });
+    sel.value = x.id; sel.addEventListener("change", () => { x.id = sel.value; renderGravBatch(); });
+    row.appendChild(sel);
+    const rm = el("button", "btn ghost small", "Retirar"); rm.type = "button"; rm.addEventListener("click", () => { URL.revokeObjectURL(x.url); gravPend.splice(i, 1); renderGravBatch(); });
+    row.appendChild(rm);
+    if (x.id) { const q = el("q", null, GRAV_BY[x.id].texto); q.style.cssText = "flex-basis:100%;font-size:.92em;color:var(--muted)"; row.appendChild(q); }
+    list.appendChild(row);
+  });
+  const prontos = gravPend.filter(x => x.id), dup = prontos.length !== new Set(prontos.map(x => x.id)).size;
+  const save = el("button", "btn small", `Guardar ${prontos.length} ${prontos.length === 1 ? "gravação" : "gravações"}`); save.type = "button";
+  save.disabled = !prontos.length || dup;
+  if (dup) list.appendChild(el("p", "err", "Há duas gravações com a mesma frase. Escolha frases diferentes."));
+  save.addEventListener("click", async () => {
+    save.disabled = true; save.textContent = "A guardar…"; let ok = 0;
+    for (const x of prontos) { try { await saveAudio(x.id, x.file, x.ext); ok++; URL.revokeObjectURL(x.url); gravPend = gravPend.filter(y => y !== x); } catch (e) {} }
+    toast("Gravações guardadas", `${ok} de ${prontos.length}`); renderGravBatch(); renderGrav();
+  });
+  list.appendChild(save); box.appendChild(list);
+}
 async function loadAudiosSrv() {
   try { const r = await fetch("api/audios", {cache: "no-store"}); if (!r.ok) return; audiosLocal = await r.json(); audioSrvList = true; renderGrav(); } catch (e) {}
 }
@@ -2474,6 +2530,7 @@ async function startRec(id) {
 }
 function renderGrav() {
   const box = $("#grav-list"); if (!box) return;
+  if (!$("#grav-batch").children.length) renderGravBatch();
   const total = GRAV.length, feitas = GRAV.filter(g => audioSrc(g.id)).length;
   $("#grav-count").textContent = `${feitas} de ${total} gravadas`; $("#grav-count").className = "pill " + (feitas === total ? "ok" : feitas ? "warn" : "off");
   const pode = canSaveAudio(), podeGravar = pode && !!(window.MediaRecorder && navigator.mediaDevices);

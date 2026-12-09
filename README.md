@@ -146,4 +146,5 @@ As frases do telefone podem ser gravadas por uma pessoa, tal como os vídeos de 
   - No programa instalado, só se grava no computador do servidor; as gravações ficam na pasta `audios/`.
   - No claude.ai, ficam guardadas com a aplicação.
   - No GitHub Pages, põem-se os ficheiros na pasta `audios/`.
+- **Várias de uma vez:** «Carregar várias gravações de uma vez» aceita vários ficheiros. Ouve-se cada um e escolhe-se a frase numa lista. Serve, por exemplo, para o Gravador do iPhone, que dá a todas as gravações o nome da rua. Se o ficheiro já tiver o nome da frase (por exemplo `boas_vindas.m4a`), a frase fica escolhida sozinha.
 - **No telefone:** usa a gravação quando existe e a voz sintética quando falta. Os números de utente e as senhas são ditos juntando as gravações dos algarismos (zero a nove) e da letra A. O nome dito pela pessoa é sempre lido pela voz sintética.
