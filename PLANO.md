@@ -48,11 +48,13 @@ O caminho mais simples é pedir a um fabricante português de quiosques que inte
 | Comando de navegação com tomada de auscultadores (alternativa) | [Storm AudioNav, 6 teclas](https://shop.storm-interface.com/audio-nav-6-key-white-mic-support.html): liga por USB e funciona como teclado | Loja Storm Interface ou [Mouser](https://www.mouser.com/new/storm-interface/storm-interface-ez-access/) | US$ 219,89 |
 | Telefone (auscultador) blindado | [Auscultador com cabo blindado e ficha 3,5 mm](https://www.eddyselectronics.com/amp/product/10636433/black-euro-pc-handset-with-armored-cord) | Lojas de componentes para quiosques; o fabricante pode integrar | US$ 97,73 |
 | Ecrã da sala de espera e senhas | Monitor grande ligado a um sistema de gestão de filas (ex.: [QMAGINE](https://www.pr.com/press-release/831798)) | Fabricante do quiosque ou o sistema de senhas que a USF já usa | Pedir orçamento |
+| Auricular com microfone para o secretariado | Auricular USB de escritório, para atender as chamadas do telefone com Braille | Qualquer loja de informática | Pedir orçamento (modelo de escritório comum) |
 | Piso podotátil (faixa-guia e zona de alerta) | [Placa podotátil em poliuretano, 750 mm](https://catalog.manutan.com/manutan-central/manutan-pt/2026/bb2026/catalogo-manutan-2026-pt/?Page=570) | Manutan Portugal ou empreiteiro da ULS | € 49,75 por placa |
 
 **Notas para a compra:**
 
 - **Telefone com teclado Braille 0–9.** O desenho escolhido é um auscultador com um teclado numérico de 12 teclas (0 a 9, asterisco e cardinal) com Braille e um botão Ajuda separado, de cor diferente. Pedir ao fabricante do quiosque que o integre; o teclado deve ligar por USB e funcionar como teclado de computador, porque a aplicação já responde às teclas 0–9, \*, # e A.
+- **O telefone liga mesmo ao secretariado.** A aplicação faz uma chamada de voz real entre o telefone do ecrã e o computador do secretariado, pela rede da USF. Por isso, o auscultador tem de ter **microfone e altifalante** e de ser reconhecido pelo computador do ecrã como dispositivo de som (USB ou ficha de 4 polos). Se tiver gancho, o gancho deve enviar uma tecla (por exemplo F9), que se configura na instalação.
 - O AudioNav liga-se por USB e é reconhecido como teclado ([Kiosk Group](https://www.kioskgroup.com/products/storm-audio-nav-tactile-navigation-keypad)), e a sua tomada aceita um auscultador ([Mouser](https://www.mouser.in/new/storm-interface/storm-interface-ez-access/)). É uma alternativa mais barata, mas tem setas em vez de números.
 - A compra é feita pelo serviço de aprovisionamento da ULS. O papel do projeto é entregar especificações claras e orçamentos de referência.
 - O traçado do piso podotátil deve ser desenhado com o serviço de instalações da ULS e validado pela ACAPO.
@@ -125,11 +127,25 @@ O calendário é uma proposta; o passo que desbloqueia tudo é a aprovação da 
 
 **Esta semana e na próxima:**
 
+0. Fazer um ensaio técnico com dois computadores da USF (ou dois portáteis), seguindo o `INSTALAR.md`: um como secretariado e outro como ecrã tátil, com um teclado numérico USB e um auricular com microfone a fazer de telefone.
 1. Mostrar o protótipo e este plano à orientadora e ao coordenador da USF Covelo, e pedir que sejam eles a encaminhar o pedido à ULS.
 2. Enviar emails à Associação de Surdos do Porto, à ACAPO e à equipa da Católica e do Técnico.
 3. Pedir orçamentos de referência à Partteam & OEMKiosks e a um distribuidor do teclado.
 4. Preparar uma apresentação de 10 minutos para a ULS: problema, demonstração ao vivo, custos e calendário.
 5. Incluir no relatório de estágio o plano e a declaração de uso de IA.
+
+**Quem tem de dizer que sim na ULS São João:**
+
+| Serviço | Porque é preciso |
+| --- | --- |
+| Conselho de Administração | Autoriza o piloto e o orçamento. |
+| Serviço de Sistemas de Informação | Instalar software nos computadores da ULS, abrir a porta na rede, dar um IP fixo ao computador do secretariado, certificado HTTPS e, no futuro, ligação ao sistema clínico e às SMS. **Sem eles o programa não pode ser instalado.** |
+| Encarregado de Proteção de Dados | Parecer e avaliação de impacto (ver secção RGPD). |
+| Comissão de Ética | Os testes com utentes são um estudo com pessoas: pedir parecer antes de os fazer. |
+| Serviço de Instalações e Equipamentos | Local do quiosque, tomadas, rede e piso podotátil. |
+| Aprovisionamento | Compra do quiosque, telefone, auricular e piso. |
+
+**Decidir também quem mantém o programa depois do estágio** (os Serviços de Sistemas de Informação, um fornecedor ou uma parceria com uma universidade) e com que licença o código fica disponível. Uma licença aberta, como a EUPL, permite que outras USF o usem.
 
 ## Contactos
 

@@ -126,3 +126,14 @@ As aplicações de organismos públicos têm de cumprir o Decreto-Lei 83/2018 (n
 - **Correções:** verde e laranja mais escuros (contraste de 4,5:1), contorno dos campos mais visível, ligação «Saltar para o conteúdo», aviso «Ainda está aí?» com 20 segundos para pedir mais tempo antes de o ecrã voltar ao início, consentimento explicado por texto e não só por cor, ecrã a funcionar em 320 px de largura.
 - **Declaração:** `acessibilidade.html` (rascunho com a estrutura do modelo oficial, «parcialmente conforme», com as limitações conhecidas). Está ligada no rodapé, exceto no ecrã tátil e na sala de espera.
 - **Para a declaração oficial:** avaliar o endereço final no AccessMonitor (accessmonitor.acessibilidade.gov.pt), fazer testes com utilizadores e preencher a declaração no Gerador da ARTE (acessibilidade.gov.pt/gerador).
+
+## Programa instalável (servidor local, telefone com chamada real)
+
+A aplicação pode ser instalada nos computadores da USF. Os passos estão em **[INSTALAR.md](INSTALAR.md)**.
+
+- **Servidor local** (`servidor/servidor.js`, só precisa do Node.js, sem pacotes extra): corre no computador do secretariado e liga o ecrã tátil, o telefone, a consola e a televisão da sala de espera **através da rede da USF**, sem depender da internet. Os dados ficam só em memória.
+- **Telefone com chamada real:** o botão **Ajuda** e a transferência depois de dar entrada ligam ao secretariado. O secretariado carrega em «Atender chamada» e fala com a pessoa pelo auricular. O áudio vai diretamente entre os dois computadores (WebRTC). Também funciona entre dois separadores do mesmo navegador, para demonstrações.
+- **Teclado Braille e gancho:** os algarismos 0–9 funcionam logo. As outras teclas configuram-se no endereço do ecrã (`?teclas=gancho:F9,ajuda:F10,...`), e `?teste-teclas=1` mostra o que cada tecla envia.
+- **Instaladores para Windows** (`instalar/`): modo quiosque em ecrã inteiro no Edge, arranque automático, regra da firewall e atalho «Secretariado USF Covelo».
+- **Aplicação instalável e sem rede:** tem manifesto e um *service worker*. O Edge e o Chrome oferecem «Instalar aplicação». Se a rede falhar, o ecrã continua a mostrar a informação e volta a ligar sozinho.
+- A versão no GitHub Pages e no claude.ai continua a funcionar como demonstração, sem servidor.

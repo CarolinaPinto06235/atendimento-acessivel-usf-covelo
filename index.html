@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Atendimento Acessível USF Covelo</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#16235e">
+<link rel="apple-touch-icon" href="icone-192.png">
 <link rel="icon" href="favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -614,7 +617,7 @@ footer .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px
       </div>
       <div class="card">
         <div class="pad" id="pad"></div>
-        <p class="hint" style="margin-top:10px">No teclado do computador: espaço pega ou pousa, 0–9, * repete, # confirma, A ajuda.</p>
+        <p class="hint" style="margin-top:10px">No teclado do computador: espaço pega ou pousa, 0–9, * repete, # confirma, A ajuda. No telefone real, o botão Ajuda liga ao secretariado.</p>
         <details class="sim" style="margin-top:8px">
           <summary>Testar sem microfone (escrever o que a pessoa diz)</summary>
           <form id="form-sim" class="row" style="margin-top:8px;flex-wrap:nowrap">
@@ -701,6 +704,7 @@ footer .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px
 </footer>
 
 <div class="toast" id="toast" role="status"></div>
+<audio id="call-audio" autoplay hidden></audio>
 
 <!-- Desbloquear o ecrã tátil (só para funcionários) -->
 <div class="overlay" id="ov-unlock" role="dialog" aria-modal="true" aria-labelledby="unlock-title">
@@ -1452,9 +1456,12 @@ function clean(d) {
 }
 let bc = null;
 try { bc = new BroadcastChannel("usf-covelo-atendimento"); } catch (e) { bc = null; }
+let srv = null, srvOn = false, srvPeers = [];
+const CLIENT_ID = (() => { try { let v = sessionStorage.getItem("usfcovelo-id"); if (!v) { v = uid() + uid(); sessionStorage.setItem("usfcovelo-id", v); } return v; } catch (e) { return uid() + uid(); } })();
 function mutate(fn) { const prev = snap(); fn(); store.rev = Date.now(); afterChange(prev, true); broadcast(); }
 function broadcast() {
-  if (room) { try { room.emit("state", snap()); } catch (e) {} }
+  if (srv) srvSend({type: "state", data: snap()});
+  else if (room) { try { room.emit("state", snap()); } catch (e) {} }
   else if (bc) { try { bc.postMessage({type: "state", data: snap()}); } catch (e) {} }
 }
 function applyRemote(data) { try { if (!data || typeof data !== "object") return; const d = clean(data); if (d.rev <= store.rev) return; const prev = snap(); Object.assign(store, d); afterChange(prev, false); } catch (e) {} }
@@ -1480,7 +1487,7 @@ function afterChange(prev, local) {
   if (answered.length && role === "ecra") {
     const r = answered[0];
     if (r.tipo === "interprete") toast(t("th_desk"), t("toast_interp"));
-    else if (voice.offHook) { setVState("secretariado"); say("O secretariado atendeu. Está agora a falar com um funcionário."); }
+    else if (voice.offHook && !call.pc) { setVState("secretariado"); say("O secretariado atendeu. Está agora a falar com um funcionário."); }
   }
   if (store.calls.length > prev.calls.length) boardFlash = true;
   renderAll();
@@ -1716,7 +1723,8 @@ function activity(txt) { lastActivity = txt || ""; sendPresence(); }
 function sendPresence() {
   const p = {funcao: role || "inicio", t: Date.now()};
   if (role === "ecra") { p.ecra = voice.offHook ? "voz" : curScr(); p.atividade = lastActivity; p.telefone = voice.offHook ? voice.state : "pousado"; p.telAtividade = voice.activity; p.lingua = lang; }
-  if (room) { try { room.presence(p); } catch (e) {} }
+  if (srv) srvSend({type: "presence", p});
+  else if (room) { try { room.presence(p); } catch (e) {} }
   else if (bc && role === "ecra") { try { bc.postMessage({type: "presence", p}); } catch (e) {} }
 }
 
@@ -1807,7 +1815,7 @@ QP.pt.forEach((p, i) => {
 });
 $("#chat-input").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); sendUserChat(); } });
 let lastTyping = 0;
-function typingPing() { if (Date.now() - lastTyping < 1500) return; lastTyping = Date.now(); if (room) { try { room.emit("typing", {}); } catch (e) {} } else if (bc) { try { bc.postMessage({type: "typing"}); } catch (e) {} } }
+function typingPing() { if (Date.now() - lastTyping < 1500) return; lastTyping = Date.now(); if (srv) srvSend({type: "typing"}); else if (room) { try { room.emit("typing", {}); } catch (e) {} } else if (bc) { try { bc.postMessage({type: "typing"}); } catch (e) {} } }
 function sendUserChat(text, ptText) {
   const v = (text ?? $("#chat-input").value).trim(); if (!v) return;
   if (text == null) $("#chat-input").value = "";
@@ -1981,9 +1989,9 @@ function pickUp() {
   if (voice.offHook) return;
   voice.offHook = true; voice.nome = ""; voice.utente = ""; voice.tel = "";
   signerMain.stop(); $("#video-main").pause();
-  setVState("menu", "A ouvir o menu"); say(BOAS_VINDAS);
+  setVState("menu", "A ouvir o menu"); say(BOAS_VINDAS); bumpVoiceIdle();
 }
-function hangUp() { if (!voice.offHook) return; stopVoice(); clearTimeout(waitTyped.t); voice.offHook = false; voice.nome = ""; voice.utente = ""; voice.tel = ""; voice.last = ""; $("#voz-now").textContent = ""; $("#voz-num").textContent = ""; setVState("pousado", ""); bumpIdle(); }
+function hangUp() { if (!voice.offHook) return; endVoiceCall(true, "pousou"); clearInterval(ringback.t); clearTimeout(voiceIdle); stopVoice(); clearTimeout(waitTyped.t); voice.offHook = false; voice.nome = ""; voice.utente = ""; voice.tel = ""; voice.last = ""; $("#voz-now").textContent = ""; $("#voz-num").textContent = ""; setVState("pousado", ""); bumpIdle(); }
 $("#btn-hook").addEventListener("click", () => voice.offHook ? hangUp() : pickUp());
 
 let rec = null;
@@ -2027,20 +2035,21 @@ function finishEntrada() {
   const id = uid(); mine.add(id);
   mutate(() => store.reqs.push({id, tipo: "transferencia", ref: r.id, origem: "Telefone", detalhe: `${voice.nome || "Nome por confirmar"} · n.º utente ${voice.utente}${voice.tel ? " · SMS autorizada para " + maskPhone(voice.tel) : " · sem SMS"} · senha ${r.code}`, status: "pendente", t: Date.now()}));
   setVState("transferir", "Entrada " + r.code + ": a transferir para o secretariado");
-  say(`A sua entrada está registada com a senha ${spaced(r.code)}. ${voice.tel ? "Vai receber uma mensagem quando o médico estiver pronto. " : ""}Vou passar a chamada ao secretariado, que já tem o seu nome e número de utente. Aguarde um momento.`);
+  say(`A sua entrada está registada com a senha ${spaced(r.code)}. ${voice.tel ? "Vai receber uma mensagem quando o médico estiver pronto. " : ""}Vou passar a chamada ao secretariado, que já tem o seu nome e número de utente. Aguarde um momento.`).then(ringback);
 }
-function beep() { try { const ac = new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; g.gain.value = .12; o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + .18); } catch (e) {} }
+function beep(freq, dur) { try { const ac = new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = freq || 880; g.gain.value = .12; o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + (dur || .18)); setTimeout(() => ac.close(), 1200); } catch (e) {} }
 function pressKey(k) {
+  bumpVoiceIdle();
   const btn = $(`.pk[data-k="${k}"]`); if (btn) { btn.classList.add("flash"); setTimeout(() => btn.classList.remove("flash"), 250); }
   if (!voice.offHook) { pickUp(); return; }
   if (k === "a") {
     const id = uid(); mine.add(id);
     mutate(() => store.reqs.push({id, tipo: "chamada", origem: "Telefone", detalhe: "Pessoa cega pede para falar com o secretariado" + (voice.utente ? " · n.º utente " + voice.utente : ""), status: "pendente", t: Date.now()}));
-    setVState("transferir", "A transferir para o secretariado");
-    return say("Vou passar a chamada para o secretariado. Aguarde um momento.");
+    setVState("transferir", "A ligar ao secretariado");
+    return say("Vou ligar ao secretariado. Aguarde um momento, por favor.").then(ringback);
   }
   const s = voice.state;
-  if (s === "secretariado" || s === "transferir") { if (k === "*") say(voice.last); return; }
+  if (s === "secretariado" || s === "transferir") { if (k === "*" && call.state !== "em-chamada") say(voice.last); return; }
   if (s === "conf-nome") { if (k === "1") return askUtente(); if (k === "2") return askName(); if (k === "*") return say(voice.last); return; }
   if (s === "utente") {
     if (/\d/.test(k)) { stopVoice(); if (voice.utente.length < 9) voice.utente += k; renderPhone(); return; }
@@ -2062,11 +2071,139 @@ function pressKey(k) {
   say("Essa tecla não tem opção. " + MENU_CURTO);
 }
 document.addEventListener("keydown", e => {
+  if (KEYTEST) toast("Tecla do telefone", `key="${e.key}" · code="${e.code}"`);
   if (role !== "ecra" || e.target.closest("input,textarea,select")) return;
-  const k = e.key.toLowerCase();
-  if (k === " ") { e.preventDefault(); voice.offHook ? hangUp() : pickUp(); return; }
-  if (/^[0-9*#a]$/.test(k)) { e.preventDefault(); pressKey(k); }
+  const k = keyAction(e); if (!k) return;
+  e.preventDefault();
+  if (k === "gancho") { voice.offHook ? hangUp() : pickUp(); return; }
+  pressKey(k);
 });
+/* ================= Chamada de voz real: telefone do ecrã ↔ secretariado (WebRTC) =================
+   O telefone (auscultador + teclado Braille ligados ao computador do ecrã) liga ao computador do
+   secretariado (auricular com microfone). O áudio vai diretamente entre os dois computadores, dentro
+   da rede da USF; o servidor só passa o «toque» inicial. */
+const call = {pc: null, stream: null, reqId: null, peer: null, state: "livre", t0: 0, timer: null};
+const rtcOK = !!(window.RTCPeerConnection && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.isSecureContext);
+function sendSignal(m) {
+  if (srv) srvSend({type: "rtc", m});
+  else if (room) { try { room.emit("rtc", Object.assign({de: CLIENT_ID}, m)); } catch (e) {} }
+  else if (bc) { try { bc.postMessage({type: "rtc", m: Object.assign({de: CLIENT_ID}, m)}); } catch (e) {} }
+}
+function waitIce(pc) {
+  if (pc.iceGatheringState === "complete") return Promise.resolve();
+  return new Promise(ok => { const t = setTimeout(ok, 2500); pc.addEventListener("icegatheringstatechange", () => { if (pc.iceGatheringState === "complete") { clearTimeout(t); ok(); } }); });
+}
+async function micro() { return navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true}, video: false}); }
+function newPC() {
+  const pc = new RTCPeerConnection({iceServers: []});
+  pc.ontrack = e => { const a = $("#call-audio"); a.srcObject = e.streams[0]; a.play().catch(() => {}); };
+  pc.onconnectionstatechange = () => {
+    if (call.pc !== pc) return;
+    if (pc.connectionState === "connected") onCallConnected();
+    else if (pc.connectionState === "failed" || pc.connectionState === "closed") endVoiceCall(true, "falhou");
+  };
+  return pc;
+}
+/* Secretariado: atender liga a chamada ao telefone do ecrã */
+async function deskAnswer(r) {
+  const simular = motivo => { if (motivo) toast("Chamada simulada", motivo); mutate(() => { const x = store.reqs.find(z => z.id === r.id); if (x) x.status = "atendido"; }); };
+  if (!rtcOK) return simular("Este navegador não permite chamadas de voz aqui. Abra o secretariado em http://localhost:8080 no computador do servidor.");
+  if (call.pc) return toast("Já está numa chamada", "Termine a chamada atual primeiro.");
+  let stream;
+  try { stream = await micro(); } catch (e) { return simular("Não foi encontrado microfone. Ligue um auricular com microfone a este computador."); }
+  const pc = newPC(); Object.assign(call, {pc, stream, reqId: r.id, peer: null, state: "a-ligar"});
+  stream.getTracks().forEach(tr => pc.addTrack(tr, stream));
+  await pc.setLocalDescription(await pc.createOffer()); await waitIce(pc);
+  if (call.pc !== pc) return;
+  sendSignal({kind: "offer", to: "ecra", reqId: r.id, sdp: pc.localDescription.sdp});
+  renderDesk();
+  setTimeout(() => { if (call.pc === pc && call.state !== "em-chamada") { endVoiceCall(true); toast("Chamada sem resposta", "O telefone do ecrã não respondeu. Confirme que o ecrã está ligado e que a pessoa não pousou o telefone."); } }, 15000);
+}
+/* Ecrã tátil: recebe a chamada do secretariado se a pessoa estiver em linha à espera */
+async function onOffer(m) {
+  if (role !== "ecra") return;
+  if (!voice.offHook || !["transferir", "secretariado"].includes(voice.state) || call.pc) return sendSignal({kind: "bye", para: m.de, reqId: m.reqId, motivo: "indisponivel"});
+  let stream;
+  try { stream = await micro(); } catch (e) { sendSignal({kind: "bye", para: m.de, reqId: m.reqId, motivo: "sem-microfone"}); return say("O secretariado tentou atender, mas o microfone do telefone não está a funcionar. Pouse o telefone e dirija-se ao balcão, por favor."); }
+  const pc = newPC(); Object.assign(call, {pc, stream, reqId: m.reqId, peer: m.de, state: "a-ligar"});
+  stream.getTracks().forEach(tr => pc.addTrack(tr, stream));
+  await pc.setRemoteDescription({type: "offer", sdp: m.sdp});
+  await pc.setLocalDescription(await pc.createAnswer()); await waitIce(pc);
+  if (call.pc !== pc) return;
+  sendSignal({kind: "answer", para: m.de, reqId: m.reqId, sdp: pc.localDescription.sdp});
+}
+function onSignal(m) {
+  if (!m || typeof m !== "object" || m.de === CLIENT_ID) return;
+  if (m.para && m.para !== CLIENT_ID) return;
+  if (m.kind === "offer" && m.to === "ecra") onOffer(m);
+  else if (m.kind === "answer" && call.pc && call.reqId === m.reqId && role === "secretariado") { call.peer = m.de; call.pc.setRemoteDescription({type: "answer", sdp: m.sdp}).catch(() => endVoiceCall(true)); }
+  else if (m.kind === "bye" && call.pc && (m.reqId === call.reqId || m.de === call.peer)) {
+    const why = m.motivo;
+    endVoiceCall(false);
+    if (role === "secretariado") toast("Chamada terminada", why === "indisponivel" ? "A pessoa já pousou o telefone." : why === "sem-microfone" ? "O microfone do telefone do ecrã não está a funcionar." : "A pessoa pousou o telefone.");
+  }
+}
+function onCallConnected() {
+  if (call.state === "em-chamada") return;
+  call.state = "em-chamada"; call.t0 = Date.now();
+  if (role === "ecra") { stopVoice(); setVState("secretariado", "Em chamada com o secretariado"); }
+  else {
+    mutate(() => { const x = store.reqs.find(z => z.id === call.reqId); if (x) x.status = "atendido"; });
+    clearInterval(call.timer); call.timer = setInterval(() => { const d = $("#call-dur"); if (d) d.textContent = mmss(Date.now() - call.t0); }, 1000);
+    renderDesk();
+  }
+}
+function endVoiceCall(avisar, motivo) {
+  if (!call.pc) return;
+  if (avisar) sendSignal(Object.assign({kind: "bye", reqId: call.reqId, motivo: motivo || "fim"}, call.peer ? {para: call.peer} : {to: role === "ecra" ? "secretariado" : "ecra"}));
+  try { call.pc.close(); } catch (e) {}
+  try { call.stream.getTracks().forEach(tr => tr.stop()); } catch (e) {}
+  const estava = call.state;
+  clearInterval(call.timer);
+  Object.assign(call, {pc: null, stream: null, reqId: null, peer: null, state: "livre", t0: 0, timer: null});
+  const a = $("#call-audio"); try { a.pause(); a.srcObject = null; } catch (e) {}
+  if (role === "ecra" && voice.offHook && estava === "em-chamada") { setVState("menu", "Chamada com o secretariado terminada"); say("A chamada com o secretariado terminou. Pode pousar o telefone, ou prima cardinal para ouvir o menu."); }
+  if (role === "secretariado") renderDesk();
+}
+const mmss = ms => { const s = Math.floor(ms / 1000); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); };
+/* Enquanto espera, o telefone dá sinal de chamada; ao fim de 1 minuto avisa a pessoa */
+function ringback() {
+  clearInterval(ringback.t); let n = 0;
+  ringback.t = setInterval(() => {
+    if (!voice.offHook || voice.state !== "transferir" || call.state === "em-chamada") return clearInterval(ringback.t);
+    n++;
+    if (n === 20) say("O secretariado está ocupado neste momento. Continue em linha, ou pouse o telefone e dirija-se ao balcão.");
+    else if (!speaking()) beep(440, .5);
+  }, 3000);
+}
+function speaking() { try { return window.speechSynthesis && speechSynthesis.speaking; } catch (e) { return false; } }
+
+/* ================= Teclado e auscultador físicos =================
+   O teclado Braille USB funciona como um teclado: os algarismos chegam como 0–9.
+   As outras teclas podem ser configuradas no endereço do ecrã, por exemplo:
+   #ecra?teclas=gancho:F9,ajuda:F10,asterisco:NumpadMultiply,cardinal:NumpadEnter
+   Para descobrir o que cada tecla envia, abra o ecrã com ?teste-teclas=1 e carregue nelas. */
+const PARAMS = new URLSearchParams(location.search);
+const KEYMAP = (() => {
+  const m = {gancho: [" ", "Space", "F9"], ajuda: ["a", "A", "F10", "Help"], asterisco: ["*", "NumpadMultiply"], cardinal: ["#", "NumpadDivide"]};
+  const q = PARAMS.get("teclas");
+  if (q) q.split(",").forEach(p => { const [k, v] = p.split(":"); if (m[k] && v) m[k] = v.split("|").map(x => x === "espaco" ? " " : x); });
+  return m;
+})();
+const KEYTEST = PARAMS.has("teste-teclas");
+function keyAction(e) {
+  const has = arr => arr.includes(e.key) || arr.includes(e.code);
+  if (has(KEYMAP.gancho)) return "gancho";
+  if (has(KEYMAP.ajuda)) return "a";
+  if (has(KEYMAP.asterisco)) return "*";
+  if (has(KEYMAP.cardinal)) return "#";
+  if (/^[0-9]$/.test(e.key)) return e.key;
+  return null;
+}
+/* Sem auscultador com gancho: o telefone «pousa» sozinho ao fim de 3 minutos sem teclas (fora de chamada) */
+let voiceIdle = null;
+function bumpVoiceIdle() { clearTimeout(voiceIdle); if (voice.offHook) voiceIdle = setTimeout(() => { if (voice.offHook && call.state !== "em-chamada" && voice.state !== "transferir") hangUp(); else bumpVoiceIdle(); }, 180000); }
+
 
 /* ================= Secretariado ================= */
 DQ.pt.forEach(q => {
@@ -2114,7 +2251,15 @@ function renderDesk() {
     l.appendChild(el("span", "tag", r.tipo === "interprete" ? "Ecrã tátil · língua gestual" : r.tipo === "entrada" ? "Ecrã tátil" : "Telefone"));
     l.appendChild(el("b", null, REQ_TXT[r.tipo])); l.appendChild(document.createElement("br"));
     l.appendChild(el("span", "muted", (r.detalhe || r.origem) + " · " + hhmm(r.t))); it.appendChild(l);
-    if (r.status === "pendente") { const b = el("button", "btn signal small", r.tipo === "interprete" || r.tipo === "entrada" ? "Visto" : "Atender chamada"); b.addEventListener("click", () => mutate(() => { const x = store.reqs.find(z => z.id === r.id); if (x) x.status = "atendido"; })); it.appendChild(b); }
+    const isCall = r.tipo === "chamada" || r.tipo === "transferencia";
+    if (isCall && call.pc && call.reqId === r.id) {
+      const box = el("div", "row"); box.style.gap = "8px"; box.style.alignItems = "center";
+      const pill = el("span", "pill warn", call.state === "em-chamada" ? "Em chamada " : "A ligar ao telefone…");
+      if (call.state === "em-chamada") { const d = el("b", null, mmss(Date.now() - call.t0)); d.id = "call-dur"; pill.appendChild(d); }
+      const b = el("button", "btn small", "Terminar chamada"); b.addEventListener("click", () => endVoiceCall(true));
+      box.appendChild(pill); box.appendChild(b); it.appendChild(box);
+    }
+    else if (r.status === "pendente") { const b = el("button", "btn signal small", isCall ? "Atender chamada" : "Visto"); b.addEventListener("click", () => isCall ? deskAnswer(r) : mutate(() => { const x = store.reqs.find(z => z.id === r.id); if (x) x.status = "atendido"; })); it.appendChild(b); }
     else it.appendChild(el("span", "pill ok", r.tipo === "interprete" || r.tipo === "entrada" ? "Visto" : "Atendida"));
     rl.appendChild(it);
   });
@@ -2213,6 +2358,16 @@ function renderBoard() {
 }
 function renderLive() {
   const on = !!room, n = peers.length;
+  if (!srv && srvExpected) {
+    $("#live").classList.remove("on"); $("#live").lastElementChild.textContent = "Sem ligação ao servidor da USF · a tentar de novo…"; $("#live-chat").classList.remove("on"); return;
+  }
+  if (srv) {
+    const nl = srvPeers.length;
+    $("#live").classList.toggle("on", srvOn);
+    $("#live").lastElementChild.textContent = srvOn ? `Ligado ao servidor da USF · ${nl} ${nl === 1 ? "aparelho ligado" : "aparelhos ligados"}` : "Sem ligação ao servidor da USF · a tentar de novo…";
+    $("#live-chat").classList.toggle("on", srvOn);
+    return;
+  }
   $("#live").classList.toggle("on", on || !!bc);
   $("#live").lastElementChild.textContent = on ? (n > 1 ? `Tempo real · ${n} ecrãs ligados` : "Tempo real · à espera de outros ecrãs") : bc ? "Tempo real entre separadores deste navegador" : "Só neste dispositivo";
   $("#live-chat").classList.toggle("on", on || !!bc);
@@ -2221,19 +2376,50 @@ function renderAll() { renderThread($("#thread-user"), "utente"); renderDesk(); 
 const tickClock = () => { $("#clock").textContent = new Date().toLocaleTimeString("pt-PT", {hour: "2-digit", minute: "2-digit"}); };
 setInterval(tickClock, 1000); tickClock();
 
-if (bc) bc.onmessage = ev => {
-  if (room) return;
-  const m = ev.data || {};
+if (bc) bc.onmessage = ev => { if (room || srv) return; handleMsg(ev.data || {}); };
+/* ================= Servidor local da USF (quando a aplicação é aberta a partir dele) ================= */
+function srvSend(m) {
+  try { fetch("api/enviar", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(Object.assign({de: CLIENT_ID}, m)), keepalive: true}).catch(() => {}); } catch (e) {}
+}
+function handleMsg(m) {
+  if (!m || typeof m !== "object") return;
   if (m.type === "state") applyRemote(m.data);
   else if (m.type === "hello") { broadcast(); sendPresence(); }
   else if (m.type === "presence" && m.p && m.p.funcao === "ecra") { posto = m.p; postoSeen = Date.now(); renderPosto(); }
   else if (m.type === "typing" && role === "secretariado") { typingUntil = Date.now() + 2500; renderPosto(); setTimeout(renderPosto, 2600); }
-};
+  else if (m.type === "rtc") onSignal(m.m);
+  else if (m.type === "peers" && Array.isArray(m.lista)) {
+    srvPeers = m.lista;
+    if (!m.lista.some(c => c.funcao === "ecra")) { posto = null; renderPosto(); }
+    renderLive();
+  }
+}
+function startSrv() {
+  try {
+    const es = new EventSource("api/eventos?id=" + encodeURIComponent(CLIENT_ID) + "&funcao=" + encodeURIComponent(role || "inicio"));
+    srv = es;
+    es.onopen = () => { srvOn = true; renderLive(); srvSend({type: "hello"}); if (store.rev) broadcast(); sendPresence(); };
+    es.onmessage = ev => { try { handleMsg(JSON.parse(ev.data)); } catch (e) {} };
+    es.onerror = () => { srvOn = false; renderLive(); };   // o navegador volta a ligar sozinho
+  } catch (e) { srv = null; }
+}
+/* Se este endereço já teve servidor, continua a tentar ligar até ele voltar (por exemplo, depois de um corte de luz) */
+const SRV_KEY = "usfcovelo-servidor";
+let srvExpected = false; try { srvExpected = localStorage.getItem(SRV_KEY) === location.origin; } catch (e) {}
+function detectSrv() {
+  fetch("api/estado", {cache: "no-store"}).then(r => r.ok ? r.json() : null).then(j => {
+    if (j && j.app === "atendimento-usf-covelo") { try { localStorage.setItem(SRV_KEY, location.origin); } catch (e) {} if (!srv) startSrv(); }
+    else if (srvExpected) setTimeout(detectSrv, 10000);
+  }).catch(() => { if (srvExpected) { renderLive(); setTimeout(detectSrv, 10000); } });
+}
+detectSrv();
+
 
 renderPhone();
 showScr();
 route();
-if (bc) { try { bc.postMessage({type: "hello"}); } catch (e) {} setInterval(() => { if (!room && role === "ecra") sendPresence(); if (!room && role === "secretariado") renderPosto(); }, 20000); }
+if (bc) { try { bc.postMessage({type: "hello"}); } catch (e) {} }
+setInterval(() => { if (!room && role === "ecra") sendPresence(); if (!room && role === "secretariado") renderPosto(); }, 20000);
 ["saudacao", "checkin", "docs", "consultorios", "horario", "interprete"].forEach(id => ["pt", "en", "es", "ar"].forEach(l => {
   const k = vkey(id, l);
   try { fetch(`videos/${k}.mp4`, {method: "HEAD"}).then(r => { if (r.ok) { localVideos[k] = `videos/${k}.mp4`; renderVideos(); } }).catch(() => {}); } catch (e) {}
@@ -2265,6 +2451,10 @@ function setLang(code) {
   sendPresence();
 }
 
+/* ================= Aplicação instalável e sem rede ================= */
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !/claude|anthropic/.test(location.hostname) && window.isSecureContext) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
 /* ================= Capacidades da plataforma Claude (quando aberta no claude.ai) ================= */
 (async () => {
   for (let i = 0; i < 20 && !(window.claude && window.claude.use); i++) await new Promise(r => setTimeout(r, 250));
@@ -2273,6 +2463,7 @@ function setLang(code) {
   use("room").then(r => {
     if (!r) return; room = r;
     r.on("state", applyRemote);
+    r.on("rtc", onSignal);
     r.on("typing", () => { if (role !== "secretariado") return; typingUntil = Date.now() + 2500; renderPosto(); setTimeout(renderPosto, 2600); });
     r.onPeers(list => {
       const arr = Array.isArray(list) ? list : Object.values(list || {});
