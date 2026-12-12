@@ -52,7 +52,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--sombra)}
 .pill{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 12px;font-size:.85em;font-weight:700;background:var(--accent-soft);color:var(--azul)}
 .pill.ok{background:var(--ok);color:#fff}
-.pill.warn{background:var(--warn);color:#1a1200}
+.pill.warn{background:#fde8d4;color:#7a3e00}
+[data-contrast="high"] .pill.warn{background:var(--warn);color:#000}
 .pill.off{background:var(--line);color:var(--ink)}
 .badge{background:var(--terra);color:#fff;border-radius:999px;padding:0 8px;font-size:.8em;font-weight:700}
 .btn{border:0;border-radius:12px;padding:13px 16px;font-weight:600;background:var(--verde);color:#fff;display:inline-flex;gap:8px;align-items:center;justify-content:center;text-align:center;text-decoration:none}
@@ -325,6 +326,8 @@ details.sim summary{cursor:pointer;font-size:.85em;color:var(--muted)}
 .grav .row{gap:8px;align-items:center;flex-wrap:wrap}
 .grav-g{margin-top:14px;font-weight:700;color:var(--verde);font-size:.85em;letter-spacing:.06em;text-transform:uppercase}
 .rec{background:#b3261e;border-color:#b3261e;color:#fff}
+.viewopts{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.viewopts .chipbtn.big{font-size:1.05em;padding:10px 18px;min-height:48px}
 .consent{display:flex;gap:12px;align-items:flex-start;margin-top:4px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);cursor:pointer;font-size:.98em}
 .consent input{width:26px;height:26px;flex:none;margin-top:2px;accent-color:var(--verde)}
 .consent.need{border-color:var(--terra);background:#fdf3ec}
@@ -445,6 +448,10 @@ footer .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px
         <div class="scr active" data-scr="inicio">
           <div class="boas" data-i18n-html="boas"><b>Olá, seja bem-vindo(a)!</b> Na USF Covelo cuidamos de si e da sua família, em todas as fases da vida.</div>
           <div class="scrbody">
+            <div class="viewopts" role="group" aria-label="Ver melhor">
+              <button class="chipbtn big" type="button" data-size-toggle aria-pressed="false"><span aria-hidden="true">A+</span> <span data-i18n="vo_big">Texto maior</span></button>
+              <button class="chipbtn big" type="button" data-contrast-toggle aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg> <span data-i18n="vo_cont">Alto contraste</span></button>
+            </div>
             <div class="a11y-row">
               <button class="a11y-card ouvir" id="go-lgp">
                 <svg class="ico" viewBox="0 0 24 24"><path d="M7 11V6a1.5 1.5 0 0 1 3 0v4V4.5a1.5 1.5 0 0 1 3 0V10V5.5a1.5 1.5 0 0 1 3 0V12v-3a1.5 1.5 0 0 1 3 0v5a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-2.7L4 14.5a1.5 1.5 0 0 1 2.4-1.8z"/></svg>
@@ -452,7 +459,7 @@ footer .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px
               </button>
               <div class="a11y-card ver">
                 <svg class="ico" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>
-                <span><b data-i18n="ver_t">Não vê ou tem dificuldade em usar o ecrã?</b><span data-i18n="ver_d">Pegue no telefone à direita. O atendimento por voz começa logo.</span></span>
+                <span><b data-i18n="ver_t">Tenho dificuldade em usar o ecrã</b><span data-i18n="ver_d">Pegue no telefone à direita. O atendimento por voz começa logo.</span></span>
               </div>
             </div>
             <nav class="acesso" aria-label="Acesso rápido" id="acesso"></nav>
@@ -853,10 +860,11 @@ const DQ = {
 
 const TR = {
 en: {
+  vo_big: "Larger text", vo_cont: "High contrast",
   k_sub: "Patient information", tab_info: "Information", tab_lgp: "Hearing difficulty · BSL", nav_back: "← Back", nav_home: "⌂ Home",
   boas: "<b>Hello, welcome!</b> At USF Covelo we care for you and your family at every stage of life.",
   ouvir_t: "I have difficulty hearing", ouvir_d: "Service in British Sign Language (BSL), with subtitles and written messages",
-  ver_t: "Can't see well or find the screen hard to use?", ver_d: "Pick up the phone on the right. Voice assistance starts straight away (in Portuguese).",
+  ver_t: "I find the screen hard to use", ver_d: "Pick up the phone on the right. Voice assistance starts straight away (in Portuguese).",
   fech: "When we are closed", ac_p: "Saturdays, Sundays and public holidays, 8 am – 2 pm, at the same address", urg_b: "Emergency services",
   urgente: "Before leaving home, call <b>SNS 24 (808 24 24 24)</b>. In an emergency, call <b>112</b>.",
   replay: "↺ Watch again", faq: "Frequently asked questions", falar: "Talk to someone",
@@ -893,10 +901,11 @@ en: {
   f_horario_t: "Opening hours", f_horario_x: "USF Covelo is open Monday to Friday, from 8 am to 8 pm. It is closed at weekends and on public holidays."
 },
 es: {
+  vo_big: "Texto más grande", vo_cont: "Alto contraste",
   k_sub: "Información al usuario", tab_info: "Información", tab_lgp: "Dificultad auditiva · LSE", nav_back: "← Volver", nav_home: "⌂ Inicio",
   boas: "<b>¡Hola, bienvenido/a!</b> En la USF Covelo cuidamos de usted y de su familia en todas las etapas de la vida.",
   ouvir_t: "Tengo dificultad para oír", ouvir_d: "Atención en Lengua de Signos Española (LSE), con subtítulos y mensajes escritos",
-  ver_t: "¿No ve o le cuesta usar la pantalla?", ver_d: "Descuelgue el teléfono de la derecha. La atención por voz empieza enseguida (en portugués).",
+  ver_t: "Tengo dificultad para usar la pantalla", ver_d: "Descuelgue el teléfono de la derecha. La atención por voz empieza enseguida (en portugués).",
   fech: "Cuando estamos cerrados", ac_p: "Sábados, domingos y festivos, de 8 a 14 h, en la misma dirección", urg_b: "Servicios de urgencias",
   urgente: "Antes de salir de casa, llame al <b>SNS 24 (808 24 24 24)</b>. En caso de emergencia, llame al <b>112</b>.",
   replay: "↺ Ver de nuevo", faq: "Preguntas frecuentes", falar: "Hablar con alguien",
@@ -933,10 +942,11 @@ es: {
   f_horario_t: "Horario de la USF", f_horario_x: "La USF Covelo abre de lunes a viernes, de 8:00 a 20:00. Los fines de semana y festivos está cerrada."
 },
 ar: {
+  vo_big: "نص أكبر", vo_cont: "تباين عالٍ",
   k_sub: "معلومات للمرضى", tab_info: "معلومات", tab_lgp: "صعوبة في السمع · لغة الإشارة العربية", nav_back: "→ رجوع", nav_home: "⌂ الرئيسية",
   boas: "<b>مرحبًا بكم!</b> في USF Covelo نعتني بك وبعائلتك في جميع مراحل الحياة.",
   ouvir_t: "أجد صعوبة في السمع", ouvir_d: "خدمة بلغة الإشارة العربية الموحدة، مع ترجمة نصية ورسائل مكتوبة",
-  ver_t: "هل لا ترى جيدًا أو تجد صعوبة في استخدام الشاشة؟", ver_d: "ارفع سماعة الهاتف الموجود على اليمين. تبدأ الخدمة الصوتية فورًا (باللغة البرتغالية).",
+  ver_t: "أجد صعوبة في استخدام الشاشة", ver_d: "ارفع سماعة الهاتف الموجود على اليمين. تبدأ الخدمة الصوتية فورًا (باللغة البرتغالية).",
   fech: "عندما نكون مغلقين", ac_p: "أيام السبت والأحد والعطل الرسمية، من 8 صباحًا حتى 2 ظهرًا، في العنوان نفسه", urg_b: "خدمات الطوارئ",
   urgente: "قبل مغادرة المنزل، اتصل بـ <b>SNS 24 (808 24 24 24)</b>. في حالات الطوارئ، اتصل بالرقم <b>112</b>.",
   replay: "↺ شاهد مرة أخرى", faq: "أسئلة شائعة", falar: "التحدث مع شخص",
@@ -1612,12 +1622,15 @@ codePad($("#unlock-keypad"), $("#unlock-code"));
 $("#unlock-cancel").addEventListener("click", () => $("#ov-unlock").classList.remove("show"));
 $("#form-unlock").addEventListener("submit", async e => {
   e.preventDefault();
-  if (await tryCode("ecra", $("#unlock-code"), $("#unlock-err"))) { $("#ov-unlock").classList.remove("show"); hangUp(); goHome(); setLang("pt"); setSession(null); goHash("inicio"); }
+  if (await tryCode("ecra", $("#unlock-code"), $("#unlock-err"))) { $("#ov-unlock").classList.remove("show"); hangUp(); goHome(); setLang("pt"); setSize(false); setContrast(false); setSession(null); goHash("inicio"); }
 });
 $("#clock").addEventListener("click", secretTap);
 $("#brand").addEventListener("click", e => { e.preventDefault(); if (role === "ecra") goHome(); });
-$("#btn-size").addEventListener("click", e => { const on = e.currentTarget.getAttribute("aria-pressed") !== "true"; e.currentTarget.setAttribute("aria-pressed", on); if (on) document.documentElement.dataset.size = "grande"; else delete document.documentElement.dataset.size; });
-$("#btn-contrast").addEventListener("click", e => { const on = e.currentTarget.getAttribute("aria-pressed") !== "true"; e.currentTarget.setAttribute("aria-pressed", on); if (on) document.documentElement.dataset.contrast = "high"; else delete document.documentElement.dataset.contrast; });
+/* Texto maior e alto contraste: botões no topo da página e no ecrã inicial do ecrã tátil, sempre sincronizados */
+function setSize(on) { if (on) document.documentElement.dataset.size = "grande"; else delete document.documentElement.dataset.size; $$("#btn-size,[data-size-toggle]").forEach(b => b.setAttribute("aria-pressed", !!on)); }
+function setContrast(on) { if (on) document.documentElement.dataset.contrast = "high"; else delete document.documentElement.dataset.contrast; $$("#btn-contrast,[data-contrast-toggle]").forEach(b => b.setAttribute("aria-pressed", !!on)); }
+$$("#btn-size,[data-size-toggle]").forEach(b => b.addEventListener("click", () => setSize(document.documentElement.dataset.size !== "grande")));
+$$("#btn-contrast,[data-contrast-toggle]").forEach(b => b.addEventListener("click", () => setContrast(document.documentElement.dataset.contrast !== "high")));
 
 let toastTimer;
 function toast(title, body) {
@@ -1711,12 +1724,12 @@ $("#btn-endcall").addEventListener("click", () => { endCall(); back(); });
 let toTimer = null;
 function bumpIdle() {
   clearTimeout(idleTimer); hideTimeout();
-  if (role === "ecra" && (curScr() !== "inicio" || lang !== "pt")) idleTimer = setTimeout(() => { if (curScr() !== "interp" && !voice.offHook) showTimeout(); else bumpIdle(); }, 160000);
+  if (role === "ecra" && (curScr() !== "inicio" || lang !== "pt" || document.documentElement.dataset.size || document.documentElement.dataset.contrast)) idleTimer = setTimeout(() => { if (curScr() !== "interp" && !voice.offHook) showTimeout(); else bumpIdle(); }, 160000);
 }
 function showTimeout() {
   let n = 20; const box = $("#timeout"); box.hidden = false; $("#to-count").textContent = n; setTimeout(() => $("#to-more").focus(), 30);
   clearInterval(toTimer);
-  toTimer = setInterval(() => { n--; $("#to-count").textContent = n; if (n <= 0) { hideTimeout(); clearTimeout(doneTimer); goHome(); setLang("pt"); } }, 1000);
+  toTimer = setInterval(() => { n--; $("#to-count").textContent = n; if (n <= 0) { hideTimeout(); clearTimeout(doneTimer); goHome(); setLang("pt"); setSize(false); setContrast(false); } }, 1000);
 }
 function hideTimeout() { clearInterval(toTimer); toTimer = null; const box = $("#timeout"); if (box) box.hidden = true; }
 document.addEventListener("pointerdown", bumpIdle);
@@ -1989,7 +2002,7 @@ const GRAV = [
   {id: "tel_invalido", grupo: "Dar entrada", titulo: "Telemóvel inválido", texto: "O telemóvel tem 9 algarismos e começa por 9. Marque de novo e prima cardinal, ou prima asterisco se não quiser mensagem."},
   {id: "entrada_registada", grupo: "Dar entrada", titulo: "Entrada registada (antes da senha)", texto: "A sua entrada está registada com a senha"},
   {id: "vai_receber_sms", grupo: "Dar entrada", titulo: "Vai receber SMS", texto: "Vai receber uma mensagem quando o médico estiver pronto."},
-  {id: "transferir", grupo: "Dar entrada", titulo: "Passar ao secretariado", texto: "Vou passar a chamada ao secretariado, que já tem o seu nome e número de utente. Aguarde um momento."},
+  {id: "transferir", grupo: "Dar entrada", titulo: "Esperar o contacto do secretariado", texto: "Aguarde um momento e será contactado pelo secretariado."},
   {id: "ligar_secretariado", grupo: "Secretariado", titulo: "Botão Ajuda", texto: "Vou ligar ao secretariado. Aguarde um momento, por favor."},
   {id: "atendeu", grupo: "Secretariado", titulo: "O secretariado atendeu", texto: "O secretariado atendeu. Está agora a falar com um funcionário."},
   {id: "ocupado", grupo: "Secretariado", titulo: "Secretariado ocupado (ao fim de 1 minuto)", texto: "O secretariado está ocupado neste momento. Continue em linha, ou pouse o telefone e dirija-se ao balcão."},
@@ -2113,8 +2126,8 @@ function finishEntrada() {
   const r = registarEntrada({origem: "voz", nome: voice.nome, utente: voice.utente, phone: voice.tel});
   const id = uid(); mine.add(id);
   mutate(() => store.reqs.push({id, tipo: "transferencia", ref: r.id, origem: "Telefone", detalhe: `${voice.nome || "Nome por confirmar"} · n.º utente ${voice.utente}${voice.tel ? " · SMS autorizada para " + maskPhone(voice.tel) : " · sem SMS"} · senha ${r.code}`, status: "pendente", t: Date.now()}));
-  setVState("transferir", "Entrada " + r.code + ": a transferir para o secretariado");
-  say([G("entrada_registada"), {n: r.code}, ...(voice.tel ? [G("vai_receber_sms")] : []), G("transferir")]).then(ringback);
+  setVState("transferir", "Entrada " + r.code + ": à espera do contacto do secretariado"); voice.ajuda = false;
+  say([G("entrada_registada"), {n: r.code}, ...(voice.tel ? [G("vai_receber_sms")] : []), G("transferir")]);
 }
 function beep(freq, dur) { try { const ac = new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = freq || 880; g.gain.value = .12; o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + (dur || .18)); setTimeout(() => ac.close(), 1200); } catch (e) {} }
 function pressKey(k) {
@@ -2124,7 +2137,7 @@ function pressKey(k) {
   if (k === "a") {
     const id = uid(); mine.add(id);
     mutate(() => store.reqs.push({id, tipo: "chamada", origem: "Telefone", detalhe: "Pessoa cega pede para falar com o secretariado" + (voice.utente ? " · n.º utente " + voice.utente : ""), status: "pendente", t: Date.now()}));
-    setVState("transferir", "A ligar ao secretariado");
+    setVState("transferir", "A ligar ao secretariado"); voice.ajuda = true;
     return say(G("ligar_secretariado")).then(ringback);
   }
   const s = voice.state;
@@ -2225,7 +2238,7 @@ function onSignal(m) {
 function onCallConnected() {
   if (call.state === "em-chamada") return;
   call.state = "em-chamada"; call.t0 = Date.now();
-  if (role === "ecra") { stopVoice(); setVState("secretariado", "Em chamada com o secretariado"); }
+  if (role === "ecra") { stopVoice(); clearInterval(ringback.t); if (!voice.ajuda) beep(880, .25); setVState("secretariado", "Em chamada com o secretariado"); }
   else {
     mutate(() => { const x = store.reqs.find(z => z.id === call.reqId); if (x) x.status = "atendido"; });
     clearInterval(call.timer); call.timer = setInterval(() => { const d = $("#call-dur"); if (d) d.textContent = mmss(Date.now() - call.t0); }, 1000);
@@ -2246,14 +2259,29 @@ function endVoiceCall(avisar, motivo) {
 }
 const mmss = ms => { const s = Math.floor(ms / 1000); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); };
 /* Enquanto espera, o telefone dá sinal de chamada; ao fim de 1 minuto avisa a pessoa */
+/* Sinal de chamar, como num telefone em Portugal (425 Hz, 1 segundo de toque, 5 de pausa), até o secretariado atender */
+let ringCtx = null;
+function ringTone() {
+  try {
+    ringCtx = ringCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (ringCtx.state === "suspended") ringCtx.resume();
+    const t = ringCtx.currentTime, o = ringCtx.createOscillator(), g = ringCtx.createGain();
+    o.frequency.value = 425; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16, t + .02); g.gain.setValueAtTime(.16, t + .98); g.gain.linearRampToValueAtTime(0, t + 1);
+    o.connect(g); g.connect(ringCtx.destination); o.start(t); o.stop(t + 1.02);
+    ringTone.count = (ringTone.count || 0) + 1;
+  } catch (e) {}
+}
 function ringback() {
   clearInterval(ringback.t); let n = 0;
+  const vivo = () => voice.offHook && voice.state === "transferir" && voice.ajuda && call.state !== "em-chamada";
+  if (!vivo()) return;
+  ringTone();
   ringback.t = setInterval(() => {
-    if (!voice.offHook || voice.state !== "transferir" || call.state === "em-chamada") return clearInterval(ringback.t);
+    if (!vivo()) return clearInterval(ringback.t);
     n++;
-    if (n === 20) say(G("ocupado"));
-    else if (!speaking()) beep(440, .5);
-  }, 3000);
+    if (n === 10) { clearInterval(ringback.t); say(G("ocupado")).then(() => { if (vivo()) ringback(); }); }
+    else ringTone();
+  }, 6000);
 }
 function speaking() { if (!phoneAudio.paused && !phoneAudio.ended) return true; try { return window.speechSynthesis && speechSynthesis.speaking; } catch (e) { return false; } }
 
@@ -2313,7 +2341,7 @@ function renderThread(box, me) {
   });
 }
 function scrollThreads() { ["#thread-user", "#thread-desk"].forEach(s => { $(s).scrollTop = 1e6; }); }
-const REQ_TXT = {interprete: "Videochamada com intérprete", chamada: "Chamada do telefone", transferencia: "Chamada transferida após entrada na consulta", entrada: "Nova entrada na consulta"};
+const REQ_TXT = {interprete: "Videochamada com intérprete", chamada: "Chamada do telefone", transferencia: "Ligar ao utente que deu entrada pelo telefone", entrada: "Nova entrada na consulta"};
 const GABINETES = ["Gabinete 1", "Gabinete 2", "Gabinete 3", "Gabinete 4", "Sala de enfermagem"];
 function renderDesk() {
   renderThread($("#thread-desk"), "secretariado");
@@ -2338,7 +2366,7 @@ function renderDesk() {
       const b = el("button", "btn small", "Terminar chamada"); b.addEventListener("click", () => endVoiceCall(true));
       box.appendChild(pill); box.appendChild(b); it.appendChild(box);
     }
-    else if (r.status === "pendente") { const b = el("button", "btn signal small", isCall ? "Atender chamada" : "Visto"); b.addEventListener("click", () => isCall ? deskAnswer(r) : mutate(() => { const x = store.reqs.find(z => z.id === r.id); if (x) x.status = "atendido"; })); it.appendChild(b); }
+    else if (r.status === "pendente") { const b = el("button", "btn signal small", isCall ? (r.tipo === "transferencia" ? "Ligar ao utente" : "Atender chamada") : "Visto"); b.addEventListener("click", () => isCall ? deskAnswer(r) : mutate(() => { const x = store.reqs.find(z => z.id === r.id); if (x) x.status = "atendido"; })); it.appendChild(b); }
     else it.appendChild(el("span", "pill ok", r.tipo === "interprete" || r.tipo === "entrada" ? "Visto" : "Atendida"));
     rl.appendChild(it);
   });

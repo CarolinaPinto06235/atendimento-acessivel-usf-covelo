@@ -40,7 +40,7 @@ O nome que a pessoa diz é sempre repetido pela voz sintética, porque não pode
 | 17 | `tel_invalido.mp3` | Telemóvel inválido | O telemóvel tem 9 algarismos e começa por 9. Marque de novo e prima cardinal, ou prima asterisco se não quiser mensagem. |
 | 18 | `entrada_registada.mp3` | Entrada registada (antes da senha) | A sua entrada está registada com a senha |
 | 19 | `vai_receber_sms.mp3` | Vai receber SMS | Vai receber uma mensagem quando o médico estiver pronto. |
-| 20 | `transferir.mp3` | Passar ao secretariado | Vou passar a chamada ao secretariado, que já tem o seu nome e número de utente. Aguarde um momento. |
+| 20 | `transferir.mp3` | Esperar o contacto do secretariado | Aguarde um momento e será contactado pelo secretariado. |
 
 ## Secretariado
 
