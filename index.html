@@ -2220,7 +2220,7 @@ function pickUp() {
   setVState("menu", "A ouvir o menu"); say(G("boas_vindas")); bumpVoiceIdle();
 }
 function hangUp() { if (!voice.offHook) return; endVoiceCall(true, "pousou"); clearInterval(ringback.t); clearTimeout(voiceIdle); stopVoice(); clearTimeout(waitTyped.t); voice.offHook = false; voice.nome = ""; voice.utente = ""; voice.tel = ""; voice.last = ""; voice.lastParts = null; $("#voz-now").textContent = ""; $("#voz-num").textContent = ""; setVState("pousado", ""); bumpIdle(); }
-$("#btn-hook").addEventListener("click", () => voice.offHook ? hangUp() : pickUp());
+$("#btn-hook").addEventListener("click", () => { beepUnlock(); voice.offHook ? hangUp() : pickUp(); });
 
 let rec = null;
 function stopListening() { try { if (rec) rec.abort(); } catch (e) {} rec = null; }
@@ -2244,7 +2244,8 @@ async function askName() {
   setVState("nome", "A dar entrada: a dizer o nome");
   await say(G("pedir_nome"));
   if (voice.state !== "nome") return;
-  beep();
+  await beep(1000, .35);
+  if (voice.state !== "nome") return;
   listenOnce(v => { if (voice.state !== "nome") return; if (v) gotName(v); else waitTyped(); });
 }
 function waitTyped() {
@@ -2265,9 +2266,21 @@ function finishEntrada() {
   setVState("transferir", "Entrada " + r.code + ": à espera do contacto do secretariado"); voice.ajuda = false;
   say([G("entrada_registada"), {n: r.code}, ...(voice.tel ? [G("vai_receber_sms")] : []), G("transferir")]);
 }
-function beep(freq, dur) { try { const ac = new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = freq || 880; g.gain.value = .12; o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + (dur || .18)); setTimeout(() => ac.close(), 1200); } catch (e) {} }
+let beepCtx = null;
+function beepUnlock() { try { beepCtx = beepCtx || new (window.AudioContext || window.webkitAudioContext)(); if (beepCtx.state === "suspended") beepCtx.resume(); } catch (e) {} }
+async function beep(freq, dur) {
+  try {
+    beepUnlock(); if (!beepCtx) return;
+    if (beepCtx.state !== "running") { try { await beepCtx.resume(); } catch (e) {} }
+    const d = dur || .35, t0 = beepCtx.currentTime + .02, o = beepCtx.createOscillator(), g = beepCtx.createGain();
+    o.type = "sine"; o.frequency.value = freq || 1000;
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(.35, t0 + .01); g.gain.setValueAtTime(.35, t0 + d - .03); g.gain.linearRampToValueAtTime(0, t0 + d);
+    o.connect(g); g.connect(beepCtx.destination); o.start(t0); o.stop(t0 + d + .01);
+    await new Promise(r => setTimeout(r, (d + .15) * 1000));
+  } catch (e) {}
+}
 function pressKey(k) {
-  bumpVoiceIdle();
+  beepUnlock(); bumpVoiceIdle();
   const btn = $(`.pk[data-k="${k}"]`); if (btn) { btn.classList.add("flash"); setTimeout(() => btn.classList.remove("flash"), 250); }
   if (!voice.offHook) { pickUp(); return; }
   if (k === "a") {
