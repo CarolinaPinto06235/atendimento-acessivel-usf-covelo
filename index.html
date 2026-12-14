@@ -373,6 +373,8 @@ div.ed-area{min-height:4em;line-height:1.5}
 .task .muted{display:block;margin-top:2px}
 .task.calling{border-left-color:var(--verde)}
 .task .btn{white-space:nowrap}
+.pill-btn{cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.pill-btn:hover{background:#fde8d4;color:#7a3e00}
 .done-item{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:.92em}
 .media-add{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
 .media-pend{margin-top:10px;display:grid;gap:10px;padding:12px;border:1.5px dashed var(--line);border-radius:12px}
@@ -419,8 +421,6 @@ footer .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px
   </a>
   <div class="tools">
     <span class="rolechip" id="rolechip" hidden></span>
-    <button class="chipbtn" id="btn-size" aria-pressed="false">A+ Texto maior</button>
-    <button class="chipbtn" id="btn-contrast" aria-pressed="false">Alto contraste</button>
     <span class="live" id="live"><i></i><span>Só neste dispositivo</span></span>
     <button class="chipbtn" id="btn-role" hidden>Terminar sessão</button>
   </div>
@@ -704,7 +704,7 @@ footer .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px
   <div id="dp-atend" role="tabpanel" aria-labelledby="dt-atend">
     <div class="statusgrid">
       <div class="card stat"><span class="pill off" id="st-ecra-pill">Desligado</span><div><div class="big">Ecrã tátil</div><div class="muted" id="st-ecra">Sem ligação.</div></div></div>
-      <div class="card stat"><span class="pill off" id="st-tel-pill">Pousado</span><div><div class="big">Telefone (pessoas cegas)</div><div class="muted" id="st-tel">Sem ligação.</div></div></div>
+      <div class="card stat"><span class="pill off" id="st-tel-pill">Pousado</span><div><div class="big">Telefone</div><div class="muted" id="st-tel">Sem ligação.</div></div></div>
       <div class="card stack" style="gap:8px;justify-content:center">
         <button class="btn ghost small" id="btn-notif">Ativar notificações</button>
         <button class="btn ghost small" id="btn-sound" aria-pressed="true">Som: ligado</button>
@@ -1626,7 +1626,7 @@ function broadcast() {
 }
 function applyRemote(data) { try { if (!data || typeof data !== "object") return; const d = clean(data); if (d.rev <= store.rev) return; const prev = snap(); Object.assign(store, d); afterChange(prev, false); } catch (e) {} }
 const mine = new Set();
-const ORIGEM_TXT = {voz: "Telefone · pessoa cega", lgp: "Ecrã tátil · LGP", ecra: "Ecrã tátil"};
+const ORIGEM_TXT = {voz: "Telefone", lgp: "Ecrã tátil · LGP", ecra: "Ecrã tátil"};
 
 function afterChange(prev, local) {
   const isNew = (list, prevList) => list.filter(x => !prevList.some(p => p.id === x.id));
@@ -1894,7 +1894,7 @@ function sendPresence() {
 let videos = {}, localVideos = {}, assets = null, dbDoc = null, slowOn = false, lastPhrase = SAUDACAO;
 /* Vídeo de cada frase na língua gestual da língua escolhida: videos/<frase>.mp4 (LGP) ou videos/<frase>-en.mp4, -es, -ar */
 const vkey = (id, l) => l === "pt" ? id : id + "-" + l;
-function videoSrc(id, l) { const k = vkey(id, l); return videos[k] ? "/_blob/" + encodeURIComponent(videos[k]) : localVideos[k] || null; }
+function videoSrc(id, l) { const k = vkey(id, l); return videos[k] ? "/_blob/" + encodeURIComponent(videos[k]) : mediaLocal.video[k] || localVideos[k] || null; }
 function setSubs(text) { const s = $("#subs-main"); s.textContent = ""; return text.split(/\s+/).filter(Boolean).map((w, i, a) => { const sp = el("span", "w", w + (i < a.length - 1 ? " " : "")); s.appendChild(sp); return sp; }); }
 function playPhrase(f) {
   lastPhrase = f;
@@ -2149,9 +2149,9 @@ const GRAV = [
 ];
 const GRAV_BY = Object.fromEntries(GRAV.map(g => [g.id, g]));
 const AUDIO_EXT = ["mp3", "m4a", "wav", "ogg", "webm"];
-let audios = {}, audiosLocal = {}, audioDoc = null, audioSrvList = false;
+let audios = {}, audiosLocal = {}, audioDoc = null, audioSrvList = false, mediaLocal = {video: {}, audio: {}};
 const G = id => ({g: id});
-const audioSrc = id => audios[id] ? "/_blob/" + encodeURIComponent(audios[id]) : (audiosLocal[id] || null);
+const audioSrc = id => audios[id] ? "/_blob/" + encodeURIComponent(audios[id]) : (mediaLocal.audio[id] || audiosLocal[id] || null);
 const digitsRecorded = () => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].every(i => audioSrc("num_" + i)) && !!audioSrc("letra_a");
 const phoneAudio = new Audio();
 let sayToken = 0;
@@ -2272,7 +2272,7 @@ function pressKey(k) {
   if (!voice.offHook) { pickUp(); return; }
   if (k === "a") {
     const id = uid(); mine.add(id);
-    mutate(() => store.reqs.push({id, tipo: "chamada", origem: "Telefone", detalhe: "Pessoa cega pede para falar com o secretariado" + (voice.utente ? " · n.º utente " + voice.utente : ""), status: "pendente", t: Date.now()}));
+    mutate(() => store.reqs.push({id, tipo: "chamada", origem: "Telefone", detalhe: "Pessoa ao telefone pede para falar com o secretariado" + (voice.utente ? " · n.º utente " + voice.utente : ""), status: "pendente", t: Date.now()}));
     setVState("transferir", "A ligar ao secretariado"); voice.ajuda = true;
     return say(G("ligar_secretariado")).then(ringback);
   }
@@ -2496,7 +2496,7 @@ function renderDesk() {
   $("#atend-count").hidden = !(active.length + unreadMsgs); $("#atend-count").textContent = active.length + unreadMsgs;
   if (!active.length) rl.appendChild(el("p", "muted", "Nada para tratar. Quando alguém ligar do telefone ou pedir um intérprete, aparece aqui."));
   active.slice().reverse().forEach(r => {
-    const txt = r.tipo === "chamada" ? {t: "Uma pessoa está a ligar do telefone", d: "Carregou em Ajuda no telefone para pessoas cegas. Ponha o auricular.", b: "Atender chamada"}
+    const txt = r.tipo === "chamada" ? {t: "Uma pessoa está a ligar do telefone", d: "Carregou em Ajuda no telefone. Ponha o auricular.", b: "Atender chamada"}
       : r.tipo === "transferencia" ? {t: "Ligar a quem deu entrada pelo telefone", d: r.detalhe + ". A pessoa está à espera ao telefone.", b: "Ligar ao utente"}
       : {t: "Pedido de intérprete de língua gestual", d: r.detalhe + ". Contacte o serviço de intérpretes.", b: "Já tratei"};
     const it = el("div", "task" + (call.pc && call.reqId === r.id ? " calling" : "")), l = el("div");
@@ -2584,7 +2584,7 @@ const MEDIA_KIND = {
     nome: "vídeo", nomes: "vídeos", accept: "video/*,.mp4,.webm,.mov,.m4v", exts: ["mp4", "webm", "mov", "m4v"], pasta: "videos", maxMb: () => (srv ? 300 : 20),
     items: () => [SAUDACAO, ...FRASES, {id: "interprete", titulo: "Vídeo de espera da videochamada (opcional)", texto: ""}]
       .map(f => ({id: vkey(f.id, videoLang), titulo: f.titulo || "Boas-vindas", texto: f.id === "interprete" ? "" : phraseText(f)})),
-    src: id => videos[id] ? "/_blob/" + encodeURIComponent(videos[id]) : (localVideos[id] || null),
+    src: id => videos[id] ? "/_blob/" + encodeURIComponent(videos[id]) : (mediaLocal.video[id] || localVideos[id] || null),
     doc: () => dbDoc, map: () => videos, setMap: v => { videos = v; }
   },
   audio: {
@@ -2593,7 +2593,25 @@ const MEDIA_KIND = {
     src: id => audioSrc(id), doc: () => audioDoc, map: () => audios, setMap: v => { audios = v; }
   }
 };
-const canSaveMedia = kind => !!srv || !!(assets && MEDIA_KIND[kind].doc());
+const canSaveMedia = kind => true;
+const mediaWhere = kind => srv ? "srv" : (assets && MEDIA_KIND[kind].doc()) ? "claude" : "local";
+/* Sem servidor nem claude.ai (por exemplo na demonstração do GitHub): os ficheiros ficam guardados neste navegador */
+const IDB = {
+  db: null,
+  open() { return this.db ? Promise.resolve(this.db) : new Promise((ok, falha) => { const r = indexedDB.open("usfcovelo-ficheiros", 1); r.onupgradeneeded = () => r.result.createObjectStore("f"); r.onsuccess = () => { this.db = r.result; ok(this.db); }; r.onerror = () => falha(r.error); }); },
+  async run(mode, fn) { const db = await this.open(); return new Promise((ok, falha) => { const tx = db.transaction("f", mode), st = tx.objectStore("f"); const req = fn(st); tx.oncomplete = () => ok(req && req.result); tx.onerror = () => falha(tx.error); }); },
+  put(key, val) { return this.run("readwrite", st => st.put(val, key)); },
+  del(key) { return this.run("readwrite", st => st.delete(key)); },
+  all() { return this.run("readonly", st => { const out = []; const c = st.openCursor(); c.onsuccess = () => { const cur = c.result; if (cur) { out.push([cur.key, cur.value]); cur.continue(); } }; return {get result() { return out; }}; }); }
+};
+async function loadMediaLocal() {
+  try {
+    const rows = await IDB.all(), next = {video: {}, audio: {}};
+    ["video", "audio"].forEach(k => Object.values(mediaLocal[k]).forEach(u => URL.revokeObjectURL(u)));
+    rows.forEach(([key, v]) => { const [kind, id] = String(key).split(":"); if (next[kind] && v && v.blob) next[kind][id] = URL.createObjectURL(v.blob); });
+    mediaLocal = next; renderVideos(); renderGrav();
+  } catch (e) {}
+}
 async function saveMedia(kind, id, file, ext) {
   const K = MEDIA_KIND[kind];
   if (srv) {
@@ -2606,7 +2624,10 @@ async function saveMedia(kind, id, file, ext) {
   } else if (assets && K.doc()) {
     const a = await assets.upload(new File([file], id + "." + ext, {type: file.type || (kind === "video" ? "video/" : "audio/") + ext}));
     const v = {...K.map(), [id]: a.id}; await K.doc().set(v); K.setMap(v);
-  } else throw new Error("sem sítio");
+  } else {
+    await IDB.put(kind + ":" + id, {blob: file, ext, t: Date.now()});
+    await loadMediaLocal(); try { bc && bc.postMessage({type: "ficheiros-locais"}); } catch (e) {}
+  }
 }
 async function deleteMedia(kind, id) {
   const K = MEDIA_KIND[kind];
@@ -2616,6 +2637,7 @@ async function deleteMedia(kind, id) {
     if (r.status === 403) throw new Error("palavra-passe");
     await (kind === "video" ? loadVideosSrv() : loadAudiosSrv());
   } else if (assets && K.doc()) { const v = {...K.map()}; delete v[id]; await K.doc().set(v); K.setMap(v); }
+  else { await IDB.del(kind + ":" + id); await loadMediaLocal(); try { bc && bc.postMessage({type: "ficheiros-locais"}); } catch (e) {} }
 }
 function mediaError(e) {
   if (e.message === "palavra-passe") { toast("Falta a palavra-passe", "Termine a sessão e entre de novo no secretariado com a palavra-passe."); }
@@ -2722,7 +2744,7 @@ function renderMedia(kind) {
   }
   /* 3. Lista de todas as frases */
   const det = document.createElement("details"); det.className = "media-list"; det.style.marginTop = "12px";
-  det.open = !!(box.dataset.open === "1");
+  det.open = box.dataset.open === "1" || (box.dataset.open == null && kind === "video");
   det.addEventListener("toggle", () => { box.dataset.open = det.open ? "1" : ""; });
   const sm = el("summary", "btn ghost small", `Ver a lista (${feitas} de ${items.length} com ficheiro)`); sm.style.display = "inline-flex"; det.appendChild(sm);
   let grupo = null;
@@ -2730,7 +2752,9 @@ function renderMedia(kind) {
     if (it.grupo && it.grupo !== grupo) { grupo = it.grupo; det.appendChild(el("div", "grav-g", grupo)); }
     const src = K.src(it.id), row = el("div", "media-item");
     const head = el("div", "row"); head.style.cssText = "gap:8px;align-items:center;justify-content:space-between";
-    head.appendChild(el("b", null, it.titulo)); head.appendChild(el("span", src ? "pill ok" : "pill off", src ? "Tem ficheiro" : "Falta o ficheiro"));
+    head.appendChild(el("b", null, it.titulo));
+    if (src) head.appendChild(el("span", "pill ok", "Tem ficheiro"));
+    else { const pl = el("label", "pill off pill-btn", "Falta o ficheiro · escolher"); pl.setAttribute("for", kind + "-one-" + it.id); pl.tabIndex = 0; pl.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#" + kind + "-one-" + CSS.escape(it.id)).click(); } }); head.appendChild(pl); }
     row.appendChild(head);
     if (it.texto) row.appendChild(el("q", null, it.texto));
     const acts = el("div", "row"); acts.style.cssText = "gap:8px;flex-wrap:wrap";
@@ -2757,7 +2781,7 @@ function renderMedia(kind) {
     row.appendChild(acts); row.appendChild(holder); det.appendChild(row);
   });
   box.appendChild(det);
-  if (!pode) box.appendChild(el("p", "hint", `Nesta demonstração não é possível guardar ficheiros. No programa instalado (ou na versão do claude.ai) aparece o botão «Adicionar ficheiros do computador». Aqui, os ficheiros põem-se na pasta ${K.pasta}/ com os nomes indicados.`));
+  box.appendChild(el("p", "hint", mediaWhere(kind) === "srv" ? "Os ficheiros ficam guardados no servidor da USF e passam logo para o ecrã e o telefone." : mediaWhere(kind) === "claude" ? "Os ficheiros ficam guardados com a aplicação." : "Nesta demonstração, os ficheiros ficam guardados só neste navegador, neste computador. O ecrã tátil tem de estar aberto no mesmo navegador."));
 }
 function renderVideos() {
   const vls = $("#video-langs");
@@ -2817,6 +2841,7 @@ function handleMsg(m) {
   else if (m.type === "rtc") onSignal(m.m);
   else if (m.type === "audios") loadAudiosSrv();
   else if (m.type === "videos") loadVideosSrv();
+  else if (m.type === "ficheiros-locais") loadMediaLocal();
   else if (m.type === "conteudos") { if (srv) loadContentSrv(); else if (m.data) setContent(m.data); else loadContentLocal(); }
   else if (m.type === "peers" && Array.isArray(m.lista)) {
     srvPeers = m.lista;
@@ -3284,6 +3309,7 @@ loadContentLocal();
 window.addEventListener("storage", e => { if (e.key === CONT_KEY && !srv && !contDoc) loadContentLocal(); });
 
 renderAcesso(); applyTop(); renderContCard();
+loadMediaLocal();
 /* ================= Aplicação instalável e sem rede ================= */
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !/claude|anthropic/.test(location.hostname) && window.isSecureContext) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
