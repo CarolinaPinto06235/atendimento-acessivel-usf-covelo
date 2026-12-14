@@ -2162,11 +2162,64 @@ function playClip(url, token) {
     phoneAudio.src = url; phoneAudio.play().catch(() => ok());
   });
 }
+/* Algarismos gravados: descodificados uma vez, sem o silêncio do início e do fim,
+   e tocados seguidos (pausa curta entre algarismos, um pouco maior de 3 em 3). */
+const digitCache = {}; let digitSources = [];
+function digitCtx() { beepUnlock(); return beepCtx; }
+function trimSilence(ctx, buf) {
+  const ch = buf.getChannelData(0), n = ch.length, sr = buf.sampleRate; let peak = 0;
+  for (let i = 0; i < n; i++) { const v = Math.abs(ch[i]); if (v > peak) peak = v; }
+  if (!peak) return buf;
+  const thr = Math.max(peak * .06, .004), win = Math.floor(sr * .01);
+  const loud = i => { let m = 0; for (let j = i; j < Math.min(n, i + win); j++) m = Math.max(m, Math.abs(ch[j])); return m > thr; };
+  let a = 0; while (a < n && !loud(a)) a += win;
+  let b = n - win; while (b > a && !loud(b)) b -= win;
+  a = Math.max(0, a - Math.floor(sr * .03)); b = Math.min(n, b + win + Math.floor(sr * .06));
+  if (b - a < sr * .05) return buf;
+  const out = ctx.createBuffer(buf.numberOfChannels, b - a, sr);
+  for (let c = 0; c < buf.numberOfChannels; c++) out.getChannelData(c).set(buf.getChannelData(c).subarray(a, b));
+  return out;
+}
+async function digitBuffer(id) {
+  const url = audioSrc(id); if (!url) return null;
+  const c = digitCache[id]; if (c && c.url === url) return c.p;
+  const ctx = digitCtx(); if (!ctx) return null;
+  const pr = fetch(url).then(r => r.arrayBuffer()).then(ab => new Promise((ok, ko) => ctx.decodeAudioData(ab, ok, ko))).then(b => trimSilence(ctx, b)).catch(() => null);
+  digitCache[id] = {url, p: pr}; return pr;
+}
+function preloadDigits() { if (!digitsRecorded()) return; [..."0123456789"].forEach(d => digitBuffer("num_" + d)); digitBuffer("letra_a"); }
+function stopDigits() { digitSources.forEach(s => { try { s.stop(); } catch (e) {} }); digitSources = []; }
+async function playDigitsFast(str, token) {
+  try {
+    const ctx = digitCtx(); if (!ctx) return false;
+    if (ctx.state !== "running") { try { await ctx.resume(); } catch (e) {} }
+    if (ctx.state !== "running") return false;
+    const chars = [...str].filter(ch => /[\da]/i.test(ch));
+    const bufs = await Promise.all(chars.map(ch => digitBuffer(/\d/.test(ch) ? "num_" + ch : "letra_a")));
+    if (bufs.some(b => !b)) return false;
+    if (token !== sayToken) return true;
+    const digits = chars.filter(ch => /\d/.test(ch)).length, grupo = digits >= 6 ? 3 : 0;
+    let t = ctx.currentTime + .05, dCount = 0;
+    stopDigits();
+    chars.forEach((ch, i) => {
+      const src = ctx.createBufferSource(); src.buffer = bufs[i]; src.connect(ctx.destination); src.start(t); digitSources.push(src);
+      t += bufs[i].duration;
+      if (/\d/.test(ch)) dCount++;
+      const fimGrupo = (/a/i.test(ch)) || (grupo && dCount % grupo === 0);
+      t += fimGrupo ? .22 : .03;
+    });
+    const ms = (t - ctx.currentTime) * 1000;
+    await new Promise(ok => { const end = Date.now() + ms; (function tick() { if (token !== sayToken || Date.now() >= end) return ok(); setTimeout(tick, 50); })(); });
+    if (token !== sayToken) stopDigits();
+    return true;
+  } catch (e) { return false; }
+}
 function partText(p) { if (p && p.g && p.g.startsWith("info_")) { const c = ((CUR().t || {}).pt || {})["f_" + p.g.slice(5) + "_x"]; if (c) return c; } return typeof p === "string" ? p : p.g ? GRAV_BY[p.g].texto : p.t != null ? p.t : spaced(p.n); }
 async function playPart(p, token) {
   if (token !== sayToken) return;
   if (p && p.g && audioSrc(p.g)) return playClip(audioSrc(p.g), token);
   if (p && p.n != null && digitsRecorded()) {
+    if (await playDigitsFast(String(p.n), token)) return;
     for (const ch of String(p.n)) { if (token !== sayToken) return; const id = /\d/.test(ch) ? "num_" + ch : /a/i.test(ch) ? "letra_a" : null; if (id) await playClip(audioSrc(id), token); }
     return;
   }
@@ -2191,7 +2244,7 @@ const V_MENU = {
   tel: [["0–9", "Marcar o telemóvel"], ["#", "Confirmar"], ["*", "Não quero SMS"]],
   nome: [["#", "Continuar sem dizer o nome"]]
 };
-function stopVoice() { sayToken++; try { phoneAudio.pause(); } catch (e) {} try { if (tts) tts.stop(); } catch (e) {} try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} stopListening(); }
+function stopVoice() { sayToken++; stopDigits(); try { phoneAudio.pause(); } catch (e) {} try { if (tts) tts.stop(); } catch (e) {} try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} stopListening(); }
 function renderPhone(listening) {
   $("#phonebox").classList.toggle("off", voice.offHook);
   $("#btn-hook").textContent = voice.offHook ? "Pousar o telefone" : "Pegar no telefone";
@@ -2217,7 +2270,7 @@ function pickUp() {
   if (voice.offHook) return;
   voice.offHook = true; voice.nome = ""; voice.utente = ""; voice.tel = "";
   signerMain.stop(); $("#video-main").pause();
-  setVState("menu", "A ouvir o menu"); say(G("boas_vindas")); bumpVoiceIdle();
+  setVState("menu", "A ouvir o menu"); say(G("boas_vindas")); bumpVoiceIdle(); preloadDigits();
 }
 function hangUp() { if (!voice.offHook) return; endVoiceCall(true, "pousou"); clearInterval(ringback.t); clearTimeout(voiceIdle); stopVoice(); clearTimeout(waitTyped.t); voice.offHook = false; voice.nome = ""; voice.utente = ""; voice.tel = ""; voice.last = ""; voice.lastParts = null; $("#voz-now").textContent = ""; $("#voz-num").textContent = ""; setVState("pousado", ""); bumpIdle(); }
 $("#btn-hook").addEventListener("click", () => { beepUnlock(); voice.offHook ? hangUp() : pickUp(); });
