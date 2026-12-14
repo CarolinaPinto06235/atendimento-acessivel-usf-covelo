@@ -328,6 +328,43 @@ details.sim summary{cursor:pointer;font-size:.85em;color:var(--muted)}
 .rec{background:#b3261e;border-color:#b3261e;color:#fff}
 .viewopts{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .viewopts .chipbtn.big{font-size:1.05em;padding:10px 18px;min-height:48px}
+/* Modo de edição */
+.editing #v-ecra .hardware,.editing #v-ecra details.sim{display:none}
+.editing .station{grid-template-columns:1fr !important}
+.editing [data-editable]{outline:2px dashed var(--terra);outline-offset:3px;border-radius:4px;cursor:pointer}
+.editing [data-editable]:hover,.editing [data-editable]:focus{background:rgba(162,82,31,.08);outline-style:solid}
+.editing #info-body[contenteditable="true"]{outline:2px dashed var(--terra);outline-offset:6px;border-radius:8px;cursor:text;min-height:200px}
+.editing #info-body .ed-title{outline:1px dashed var(--terra);outline-offset:2px}
+.editing .acesso .ed-tile{outline:2px dashed var(--terra);outline-offset:-6px}
+.editing .acesso .ed-hidden{opacity:.45}
+.ed-badge{font-size:.72em;background:#fde8d4;color:#7a3e00;border-radius:999px;padding:1px 8px}
+.acesso .ed-add{color:var(--terra)}
+.acesso .ed-add .ico{background:#fde8d4;color:var(--terra)}
+body.editing{padding-bottom:110px}
+.edit-bar{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--azul);color:#fff;box-shadow:0 -6px 24px rgba(0,0,0,.2)}
+.edit-bar .eb-in{max-width:1280px;margin:0 auto;padding:12px 20px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.edit-bar small{opacity:.85}
+.edit-bar .eb-btns{display:flex;gap:8px;flex-wrap:wrap}
+.edit-bar .btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}
+.edit-bar .btn.ghost.signal{background:var(--signal);border-color:var(--signal)}
+.edit-bar #edit-save{background:#fff;color:var(--azul)}
+.edit-bar #edit-save:disabled{opacity:.7}
+.ed-panel{position:fixed;left:50%;transform:translateX(-50%);bottom:92px;z-index:61;width:min(720px,calc(100vw - 24px));max-height:calc(100vh - 140px);overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px rgba(10,18,50,.35);padding:16px 18px;display:grid;gap:10px}
+.ed-panel[hidden]{display:none}
+.ed-head{display:flex;gap:10px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+.ed-head b{font-size:1.1em;color:var(--azul)}
+.ed-area{font-size:1.05em;width:100%;min-height:3em;resize:vertical}
+div.ed-area{min-height:4em;line-height:1.5}
+.ed-actions{gap:8px;flex-wrap:wrap}
+.ed-lab{display:grid;gap:6px;font-weight:600}
+.ed-icons{display:flex;gap:6px;flex-wrap:wrap}
+.ed-ico{width:46px;height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--verde);display:grid;place-items:center}
+.ed-ico .ico{width:26px;height:26px}
+.ed-ico[aria-pressed="true"]{border-color:var(--verde);background:var(--verde-claro)}
+.ed-hist{justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.ed-help{display:grid;gap:8px;padding-left:20px}
+.info-tools{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;width:max-content;max-width:calc(100vw - 24px);z-index:59;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 10px 30px rgba(10,18,50,.2)}
+.info-tools[hidden]{display:none}
 .consent{display:flex;gap:12px;align-items:flex-start;margin-top:4px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);cursor:pointer;font-size:.98em}
 .consent input{width:26px;height:26px;flex:none;margin-top:2px;accent-color:var(--verde)}
 .consent.need{border-color:var(--terra);background:#fdf3ec}
@@ -358,8 +395,8 @@ footer .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px
 <a class="skip" href="#conteudo">Saltar para o conteúdo</a>
 
 <div class="topbar"><div class="wrap">
-  <span><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Segunda a sexta, 08h00 – 20h00</span>
-  <span><span><svg class="ico" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>22 557 4810</span> &nbsp; <span><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>usf.covelo@ulssjoao.min-saude.pt</span></span>
+  <span><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-ed="top_horario">Segunda a sexta, 08h00 – 20h00</span></span>
+  <span><span><svg class="ico" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg><span data-ed="top_tel">22 557 4810</span></span> &nbsp; <span><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span data-ed="top_email">usf.covelo@ulssjoao.min-saude.pt</span></span></span>
 </div></div>
 <header class="site"><div class="wrap">
   <a class="brand" href="#inicio" id="brand">
@@ -466,8 +503,8 @@ footer .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px
             <div class="aviso">
               <h3 data-i18n="fech">Quando estamos fechados</h3>
               <div class="cols">
-                <div><b>AC Porto Oriental</b><p data-i18n="ac_p">Sábados, domingos e feriados, 8h – 14h, na mesma morada</p></div>
-                <div><b data-i18n="urg_b">Serviços de urgência</b><p>Centro Hospitalar de S. João · Centro Hospitalar do Porto</p></div>
+                <div><b data-i18n="ac_b">AC Porto Oriental</b><p data-i18n="ac_p">Sábados, domingos e feriados, 8h – 14h, na mesma morada</p></div>
+                <div><b data-i18n="urg_b">Serviços de urgência</b><p data-i18n="urg_p">Centro Hospitalar de S. João · Centro Hospitalar do Porto</p></div>
               </div>
               <p class="urgente" data-i18n-html="urgente">Antes de sair de casa, ligue para o <b>SNS 24 (808 24 24 24)</b>. Em caso de emergência, ligue <b>112</b>.</p>
             </div>
@@ -668,6 +705,12 @@ footer .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px
           <button class="btn">Enviar</button>
         </form>
       </div>
+      <div class="card" id="cont-card">
+        <h3>Ecrã dos utentes: textos e páginas</h3>
+        <p class="muted" style="margin-top:6px">Mude os textos do ecrã inicial, os botões de informação e o conteúdo de cada página, sem programação. Nada muda para os utentes até carregar em «Guardar».</p>
+        <button class="btn" id="btn-edit-ecra" type="button" style="margin-top:10px">✎ Editar o ecrã dos utentes</button>
+        <p class="hint" id="cont-last"></p>
+      </div>
       <div class="card">
         <h3>Vídeos do intérprete por língua gestual</h3>
         <p class="muted" style="margin-top:6px">Grave cada resposta com um intérprete fluente de cada língua gestual. O ecrã mostra o vídeo da língua gestual que corresponde à língua escolhida pelo utente; se faltar, mostra o de LGP.</p>
@@ -727,6 +770,27 @@ footer .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px
 
 <div class="toast" id="toast" role="status"></div>
 <audio id="call-audio" autoplay hidden></audio>
+<div class="info-tools" id="info-tools" hidden role="toolbar" aria-label="Formatar a página">
+  <button type="button" class="btn ghost small" data-cmd="bold"><b>N</b>&nbsp;Negrito</button>
+  <button type="button" class="btn ghost small" data-cmd="title">Título</button>
+  <button type="button" class="btn ghost small" data-cmd="para">Texto normal</button>
+  <button type="button" class="btn ghost small" data-cmd="list">• Lista</button>
+  <button type="button" class="btn ghost small" data-cmd="addbox">+ Caixa</button>
+  <button type="button" class="btn ghost small" data-cmd="delbox">Apagar caixa</button>
+  <button type="button" class="btn ghost small" data-cmd="undo">↶ Desfazer</button>
+</div>
+<div class="ed-panel" id="ed-panel" hidden role="dialog" aria-label="Alterar"></div>
+<div class="edit-bar" id="edit-bar" hidden role="region" aria-label="Modo de edição">
+  <div class="eb-in">
+    <div class="eb-info"><b>✎ Modo de edição</b> · a editar em <b id="edit-lang">Português</b><br><small id="edit-where"></small></div>
+    <div class="eb-btns">
+      <button type="button" class="btn ghost small" id="edit-help">Ajuda</button>
+      <button type="button" class="btn ghost small" id="edit-hist">Histórico</button>
+      <button type="button" class="btn ghost small" id="edit-exit">Sair</button>
+      <button type="button" class="btn" id="edit-save" disabled>Guardado</button>
+    </div>
+  </div>
+</div>
 
 <!-- Desbloquear o ecrã tátil (só para funcionários) -->
 <div class="overlay" id="ov-unlock" role="dialog" aria-modal="true" aria-labelledby="unlock-title">
@@ -1138,8 +1202,55 @@ ar: {
 }
 };
 
-function t(k) { const v = lang !== "pt" && TR[lang] ? TR[lang][k] : undefined; return v != null ? v : (PT[k] != null ? PT[k] : k); }
-function infoOf(id, pt) { return (!pt && lang !== "pt" && INFO_TR[lang] && INFO_TR[lang][id]) || INFO[id]; }
+const CONT_KEY = "usfcovelo-conteudos";
+const EXTRA_ICONS = {
+  info: '<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg>',
+  saude: '<svg class="ico" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
+  medicacao: '<svg class="ico" viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-35 12 12.5)"/><path d="M9.5 8.5l5 7"/></svg>',
+  aviso: '<svg class="ico" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.01"/></svg>',
+  pessoas: '<svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.5A5 5 0 0 1 21 19"/></svg>',
+  vacina: '<svg class="ico" viewBox="0 0 24 24"><path d="M18 3l3 3M16 5l3 3M7 14l-4 4M14 7l3 3-8 8-3-3z"/><path d="M10 11l2 2"/></svg>'
+};
+Object.keys(EXTRA_ICONS).forEach(k => { if (!I[k]) I[k] = EXTRA_ICONS[k]; });
+const ICON_CHOICES = ["trazer", "entrada", "horario", "contactos", "oferecemos", "marcar", "consultorios", "info", "saude", "medicacao", "aviso", "pessoas", "vacina"];
+const FIELD_NAMES = {
+  k_sub: "Subtítulo no topo do ecrã", boas: "Mensagem de boas-vindas", ouvir_t: "Cartão «Tenho dificuldade em ouvir»: título", ouvir_d: "Cartão «Tenho dificuldade em ouvir»: descrição",
+  ver_t: "Cartão do telefone: título", ver_d: "Cartão do telefone: descrição", fech: "Título do aviso «Quando estamos fechados»", ac_b: "Nome do serviço quando estamos fechados",
+  ac_p: "Horário do serviço quando estamos fechados", urg_b: "Título «Serviços de urgência»", urg_p: "Hospitais de urgência", urgente: "Aviso SNS 24 e 112", priv: "Aviso de proteção de dados",
+  top_horario: "Horário (barra do topo)", top_tel: "Telefone (barra do topo)", top_email: "E-mail (barra do topo)"
+};
+const RICH_KEYS = ["boas", "urgente"];
+const TOP_KEYS = ["top_horario", "top_tel", "top_email"];
+let CONT = {t: {}, info: {}, tiles: null, guardado: 0, versoes: []};
+let draft = null, editing = false, deskPw = "", contDoc = null, editDirty = 0;
+const CUR = () => draft || CONT;
+const clone = o => JSON.parse(JSON.stringify(o || {}));
+
+/* Lê o texto que deve aparecer, tendo em conta as alterações do secretariado */
+function contText(k) {
+  const c = CUR().t || {};
+  if (c[lang] && c[lang][k] != null) return c[lang][k];
+  if (c.pt && c.pt[k] != null) return c.pt[k];   // alterado em português e ainda sem tradução: mostra o português
+  return undefined;
+}
+function contInfo(id, pt) {
+  const c = CUR().info || {};
+  if (!pt && c[lang] && c[lang][id]) return c[lang][id];
+  if (c.pt && c.pt[id]) return c.pt[id];
+  return null;
+}
+function customTiles() { return (CUR().tiles && CUR().tiles.custom) || {}; }
+function tileOrder() {
+  const tl = CUR().tiles || {}, custom = customTiles(), known = [...ACESSO, ...Object.keys(custom)];
+  const ord = (tl.order || []).filter(id => known.includes(id));
+  known.forEach(id => { if (!ord.includes(id)) ord.push(id); });
+  return ord;
+}
+const tileHidden = id => !!((CUR().tiles || {}).hidden || {})[id];
+const tileIcon = id => I[(customTiles()[id] || {}).icon || id] || I.info;
+
+function t(k) { const c = contText(k); if (c != null) return c; const v = lang !== "pt" && TR[lang] ? TR[lang][k] : undefined; return v != null ? v : (PT[k] != null ? PT[k] : k); }
+function infoOf(id, pt) { return contInfo(id, pt) || (!pt && lang !== "pt" && INFO_TR[lang] && INFO_TR[lang][id]) || INFO[id] || {titulo: t("acc_" + id), html: ""}; }
 function phraseText(f) { const v = lang !== "pt" && TR[lang] ? TR[lang]["f_" + f.id + "_x"] : null; return v || f.texto; }
 
 
@@ -1607,7 +1718,8 @@ codePad($("#login-keypad"), $("#login-code"));
 $("#form-login").addEventListener("submit", async e => {
   e.preventDefault();
   const r = loginFor;
-  if (await tryCode(r, $("#login-code"), $("#login-err"))) { setSession(r); loginFor = null; goHash(r); }
+  const typed = $("#login-code").value;
+  if (await tryCode(r, $("#login-code"), $("#login-err"))) { if (r === "secretariado") deskPw = typed.trim(); setSession(r); loginFor = null; goHash(r); }
 });
 $("#login-back").addEventListener("click", () => { loginFor = null; goHash("inicio"); });
 
@@ -1689,6 +1801,7 @@ function showScr() {
   activity(k === "inicio" ? "" : k.startsWith("info:") ? "A consultar: " + scrName(k, true).toLowerCase() : {lgp: "No menu de LGP", chat: "A escrever ao secretariado", interp: "Em videochamada com intérprete", entrada: "A dar entrada na consulta"}[k]);
   $(".screen").scrollTop = 0;
   bumpIdle();
+  if (editing) markEditables();
 }
 function go(s) { if (curScr() !== s) stack.push(s); onEnter(s); showScr(); }
 function back() {
@@ -1736,13 +1849,10 @@ document.addEventListener("pointerdown", bumpIdle);
 document.addEventListener("keydown", bumpIdle);
 
 /* Acesso rápido e páginas de informação */
-ACESSO.forEach(id => {
-  const b = el("button"); b.type = "button"; b.innerHTML = I[id]; const sp = el("span", null, ACESSO_LABEL[id]); sp.dataset.i18n = "acc_" + id; b.appendChild(sp);
-  b.addEventListener("click", () => go("info:" + id)); $("#acesso").appendChild(b);
-});
+ACESSO.forEach(id => { PT["acc_" + id] = ACESSO_LABEL[id]; });
 function renderInfo(id) {
   const box = $("#info-body"), d = infoOf(id);
-  box.innerHTML = `<h2>${I[id]}<span></span></h2>` + d.html;
+  box.innerHTML = `<h2>${tileIcon(id)}<span></span></h2>` + d.html;
   box.querySelector("h2 span").textContent = d.titulo;
   box.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => go(b.dataset.go)));
 }
@@ -2644,6 +2754,7 @@ function handleMsg(m) {
   else if (m.type === "typing" && role === "secretariado") { typingUntil = Date.now() + 2500; renderPosto(); setTimeout(renderPosto, 2600); }
   else if (m.type === "rtc") onSignal(m.m);
   else if (m.type === "audios") loadAudiosSrv();
+  else if (m.type === "conteudos") { if (srv) loadContentSrv(); else if (m.data) setContent(m.data); else loadContentLocal(); }
   else if (m.type === "peers" && Array.isArray(m.lista)) {
     srvPeers = m.lista;
     if (!m.lista.some(c => c.funcao === "ecra")) { posto = null; renderPosto(); }
@@ -2664,7 +2775,7 @@ const SRV_KEY = "usfcovelo-servidor";
 let srvExpected = false; try { srvExpected = localStorage.getItem(SRV_KEY) === location.origin; } catch (e) {}
 function detectSrv() {
   fetch("api/estado", {cache: "no-store"}).then(r => r.ok ? r.json() : null).then(j => {
-    if (j && j.app === "atendimento-usf-covelo") { try { localStorage.setItem(SRV_KEY, location.origin); } catch (e) {} if (!srv) startSrv(); loadAudiosSrv(); }
+    if (j && j.app === "atendimento-usf-covelo") { try { localStorage.setItem(SRV_KEY, location.origin); } catch (e) {} if (!srv) startSrv(); loadAudiosSrv(); loadContentSrv(); }
     else if (srvExpected) setTimeout(detectSrv, 10000);
     else loadAudiosStatic();
   }).catch(() => { if (srvExpected) { renderLive(); setTimeout(detectSrv, 10000); } else loadAudiosStatic(); });
@@ -2706,8 +2817,369 @@ function setLang(code) {
   showScr(); renderEntrada(); renderDoneMsg(); renderThread($("#thread-user"), "utente");
   if (curScr() === "lgp") playPhrase(lastPhrase);
   sendPresence();
+  if (editing) { renderEditBar(); markEditables(); }
 }
 
+/* ================= Conteúdos do ecrã alterados pelo secretariado (modo de edição) =================
+   O secretariado muda os textos do ecrã inicial, os botões de informação e as páginas de informação
+   dentro da própria aplicação. As alterações ficam guardadas:
+   - no programa instalado: no computador do servidor (dados/conteudos-ecra.json), para todos os ecrãs;
+   - no claude.ai: com a aplicação;
+   - na demonstração do GitHub: só neste navegador.
+   Guarda-se também um histórico das últimas 10 versões, para repor. */
+/* Limpeza do texto formatado: só passam etiquetas seguras (nada de scripts nem ligações para fora do ecrã) */
+const SAFE_TAGS = new Set(["P", "H3", "H4", "UL", "OL", "LI", "B", "STRONG", "I", "EM", "BR", "DIV", "SPAN", "TABLE", "TBODY", "THEAD", "TR", "TD", "TH", "BUTTON"]);
+const SAFE_CLASSES = new Set(["lead", "grid", "box", "note", "actions", "tbl", "big", "btn", "steps-list"]);
+function sanitizeHtml(html) {
+  const doc = new DOMParser().parseFromString("<div>" + String(html || "") + "</div>", "text/html");
+  const walk = node => {
+    [...node.childNodes].forEach(ch => {
+      if (ch.nodeType === 3) return;
+      if (ch.nodeType !== 1 || !SAFE_TAGS.has(ch.tagName)) {
+        if (ch.nodeType === 1 && !["SCRIPT", "STYLE", "IFRAME", "OBJECT", "SVG"].includes(ch.tagName)) { walk(ch); ch.replaceWith(...ch.childNodes); }
+        else ch.remove();
+        return;
+      }
+      [...ch.attributes].forEach(a => {
+        if (a.name === "class") { const ok = a.value.split(/\s+/).filter(c => SAFE_CLASSES.has(c)); if (ok.length) ch.setAttribute("class", ok.join(" ")); else ch.removeAttribute("class"); }
+        else if (a.name === "data-go" && ch.tagName === "BUTTON" && a.value === "entrada") {}
+        else ch.removeAttribute(a.name);
+      });
+      if (ch.tagName === "BUTTON" && ch.getAttribute("data-go") !== "entrada") { walk(ch); ch.replaceWith(...ch.childNodes); return; }
+      walk(ch);
+    });
+  };
+  const root = doc.body.firstChild; walk(root);
+  return root.innerHTML.replace(/<p>(\s|<br>)*<\/p>/g, "").trim();
+}
+
+/* Aplica os conteúdos a tudo o que está visível */
+function applyTop() {
+  TOP_KEYS.forEach(k => { const e = document.querySelector(`[data-ed="${k}"]`); if (!e) return; if (e.dataset.orig == null) e.dataset.orig = e.textContent; const v = (CUR().t.pt || {})[k]; e.textContent = v != null ? v : e.dataset.orig; });
+}
+function renderAcesso() {
+  const box = $("#acesso"); if (!box) return; box.innerHTML = "";
+  tileOrder().forEach(id => {
+    const hid = tileHidden(id); if (hid && !editing) return;
+    const b = el("button"); b.type = "button"; b.dataset.tile = id; b.innerHTML = tileIcon(id);
+    const sp = el("span", null, t("acc_" + id)); sp.dataset.i18n = "acc_" + id; b.appendChild(sp);
+    if (editing) { b.classList.add("ed-tile"); if (hid) { b.classList.add("ed-hidden"); b.appendChild(el("small", "ed-badge", "Escondido")); } }
+    b.addEventListener("click", () => { if (editing) return openTilePanel(id); go("info:" + id); });
+    box.appendChild(b);
+  });
+  if (editing) {
+    const add = el("button", "ed-add"); add.type = "button"; add.innerHTML = '<svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Nova página</span>';
+    add.addEventListener("click", newCustomPage); box.appendChild(add);
+  }
+}
+function applyContentAll() {
+  setLang(lang); renderAcesso(); applyTop();
+  if (editing) markEditables();
+}
+function setContent(data) {
+  if (!data || typeof data !== "object") return;
+  CONT = {t: data.t || {}, info: data.info || {}, tiles: data.tiles || null, guardado: Number(data.guardado) || 0, versoes: Array.isArray(data.versoes) ? data.versoes : []};
+  // segurança: o texto formatado é sempre limpo antes de aparecer
+  Object.values(CONT.info).forEach(byId => Object.values(byId || {}).forEach(p => { if (p) { p.html = sanitizeHtml(p.html); p.titulo = String(p.titulo || "").slice(0, 120); } }));
+  Object.values(CONT.t).forEach(byKey => Object.keys(byKey || {}).forEach(k => { byKey[k] = RICH_KEYS.includes(k) ? sanitizeHtml(byKey[k]) : String(byKey[k]).slice(0, 600); }));
+  if (!editing) applyContentAll();
+  renderContCard();
+}
+
+/* Carregar e guardar */
+function loadContentLocal() { try { const raw = localStorage.getItem(CONT_KEY); if (raw) setContent(JSON.parse(raw)); } catch (e) {} }
+async function loadContentSrv() { try { const r = await fetch("api/conteudos", {cache: "no-store"}); if (r.ok) setContent(await r.json()); } catch (e) {} }
+function contWhere() { return srv ? "srv" : (contDoc ? "claude" : "local"); }
+async function saveContent(data) {
+  const w = contWhere();
+  if (w === "srv") {
+    const r = await fetch("api/conteudos", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({pw: deskPw, data})});
+    if (r.status === 403) { deskPw = ""; throw new Error("palavra-passe"); }
+    if (!r.ok) throw new Error("servidor");
+  } else if (w === "claude") { await contDoc.set(data); }
+  else { localStorage.setItem(CONT_KEY, JSON.stringify(data)); try { bc && bc.postMessage({type: "conteudos", data}); } catch (e) {} }
+}
+
+/* ---------- Modo de edição ---------- */
+function startEdit() {
+  draft = clone(CONT); draft.t = draft.t || {}; draft.info = draft.info || {};
+  editing = true; editDirty = 0;
+  document.body.classList.add("editing");
+  $$("section.view").forEach(sec => sec.classList.toggle("active", sec.dataset.view === "ecra"));
+  stack = ["inicio"]; setLang("pt"); renderAcesso(); applyTop(); showScr(); markEditables(); renderEditBar();
+  window.scrollTo(0, 0);
+  if (!localStorage.getItem("usfcovelo-ajuda-edicao")) { openEditHelp(); try { localStorage.setItem("usfcovelo-ajuda-edicao", "1"); } catch (e) {} }
+}
+function stopEdit() {
+  editing = false; draft = null; editDirty = 0; closePanel();
+  document.body.classList.remove("editing");
+  const ib = $("#info-body"); ib.removeAttribute("contenteditable");
+  $$("[data-editable]").forEach(e => { e.removeAttribute("data-editable"); e.removeAttribute("tabindex"); e.removeAttribute("role"); });
+  $("#edit-bar").hidden = true; $("#info-tools").hidden = true;
+  stack = ["inicio"]; setLang("pt"); applyContentAll(); route();
+}
+function markDirty() { editDirty++; renderEditBar(); }
+const EDIT_SCOPE = '[data-scr="inicio"] [data-i18n]:not(.viewopts *):not(#acesso *), [data-scr="inicio"] [data-i18n-html], .kh [data-i18n="k_sub"], [data-ed]';
+function markEditables() {
+  $$(EDIT_SCOPE).forEach(e => {
+    const k = e.dataset.i18n || e.dataset.i18nHtml || e.dataset.ed;
+    e.setAttribute("data-editable", k); e.tabIndex = 0; e.setAttribute("role", "button");
+    e.setAttribute("aria-label", "Alterar: " + (FIELD_NAMES[k] || "texto"));
+  });
+  setupInfoEditing();
+}
+/* Em modo de edição, tocar num texto abre o painel para o alterar (e não segue a ligação) */
+document.addEventListener("click", e => {
+  if (!editing) return;
+  const ed = e.target.closest("[data-editable]");
+  if (ed) { e.preventDefault(); e.stopPropagation(); openTextPanel(ed.getAttribute("data-editable"), ed); return; }
+  if (e.target.closest("#go-lgp") || e.target.closest(".tab:not(#tab-info)") || e.target.closest("#info-body [data-go]")) { e.preventDefault(); e.stopPropagation(); }
+}, true);
+document.addEventListener("keydown", e => {
+  if (!editing) return;
+  const ed = e.target.closest && e.target.closest("[data-editable]");
+  if (ed && (e.key === "Enter" || e.key === " ") && !e.target.isContentEditable) { e.preventDefault(); openTextPanel(ed.getAttribute("data-editable"), ed); }
+});
+
+function setDraftText(k, v) {
+  const L = TOP_KEYS.includes(k) ? "pt" : lang;
+  draft.t[L] = draft.t[L] || {};
+  if (v == null) delete draft.t[L][k]; else draft.t[L][k] = v;
+}
+function originalText(k) {
+  if (TOP_KEYS.includes(k)) { const e = document.querySelector(`[data-ed="${k}"]`); return e ? e.dataset.orig : ""; }
+  const v = lang !== "pt" && TR[lang] ? TR[lang][k] : undefined;
+  return v != null ? v : (PT[k] != null ? PT[k] : "");
+}
+
+/* Painel em baixo: alterar um texto */
+function closePanel() { const p = $("#ed-panel"); p.hidden = true; p.innerHTML = ""; }
+function panelShell(title, sub) {
+  const p = $("#ed-panel"); p.innerHTML = ""; p.hidden = false;
+  const h = el("div", "ed-head"); h.appendChild(el("b", null, title));
+  if (sub) h.appendChild(el("span", "muted", sub));
+  const x = el("button", "btn ghost small", "Fechar"); x.type = "button"; x.addEventListener("click", closePanel); h.appendChild(x);
+  p.appendChild(h); return p;
+}
+function richBox(html) {
+  const wrap = el("div", "ed-rich");
+  const tools = el("div", "row"); tools.style.gap = "6px";
+  const area = el("div", "field ed-area"); area.contentEditable = "true"; area.innerHTML = html;
+  const bold = el("button", "btn ghost small", "Negrito"); bold.type = "button"; bold.title = "Selecione as palavras e carregue aqui";
+  bold.addEventListener("mousedown", e => e.preventDefault()); bold.addEventListener("click", () => { area.focus(); document.execCommand("bold"); });
+  tools.appendChild(bold); tools.appendChild(el("span", "muted", "Selecione palavras e carregue em Negrito para as destacar."));
+  wrap.appendChild(tools); wrap.appendChild(area);
+  return {wrap, get: () => sanitizeHtml(area.innerHTML), area};
+}
+function openTextPanel(k, node) {
+  const rich = RICH_KEYS.includes(k);
+  const langName = TOP_KEYS.includes(k) ? "" : ` · ${LANGS.find(l => l[0] === lang)[1]}`;
+  const p = panelShell("Alterar: " + (FIELD_NAMES[k] || "texto"), langName);
+  const cur = rich ? node.innerHTML : node.textContent.trim();
+  let get, focusEl;
+  if (rich) { const r = richBox(cur); p.appendChild(r.wrap); get = r.get; focusEl = r.area; }
+  else {
+    const ta = el("textarea", "field ed-area"); ta.value = cur; ta.rows = cur.length > 70 ? 3 : 2; ta.setAttribute("aria-label", FIELD_NAMES[k] || "Texto");
+    if (lang === "ar" && !TOP_KEYS.includes(k)) ta.dir = "rtl";
+    p.appendChild(ta); get = () => ta.value.replace(/\s+/g, " ").trim(); focusEl = ta;
+  }
+  const row = el("div", "row ed-actions");
+  const ok = el("button", "btn", "Aplicar"); ok.type = "button";
+  ok.addEventListener("click", () => {
+    const v = get(); if (!v) return toast("O texto não pode ficar vazio", "Escreva um texto ou use «Repor o original».");
+    setDraftText(k, v); markDirty(); applyContentAll(); closePanel();
+  });
+  const orig = el("button", "btn ghost", "Repor o original"); orig.type = "button";
+  orig.addEventListener("click", () => { setDraftText(k, null); markDirty(); applyContentAll(); closePanel(); });
+  row.appendChild(ok); row.appendChild(orig); p.appendChild(row);
+  if (lang !== "pt" && !TOP_KEYS.includes(k)) p.appendChild(el("p", "hint", "Está a alterar a versão em " + LANG_PT[lang] + ". A versão em português não muda."));
+  else if (!TOP_KEYS.includes(k)) p.appendChild(el("p", "hint", "Nas outras línguas, este texto aparece em português até alguém escrever a tradução (escolha a língua no topo do ecrã e altere de novo)."));
+  setTimeout(() => focusEl.focus(), 30);
+}
+
+/* Botões do ecrã inicial: nome, ícone, ordem, esconder, página nova */
+function ensureTiles() { draft.tiles = draft.tiles || {}; draft.tiles.order = tileOrder(); draft.tiles.hidden = draft.tiles.hidden || {}; draft.tiles.custom = draft.tiles.custom || {}; }
+function openTilePanel(id) {
+  ensureTiles();
+  const isCustom = !!draft.tiles.custom[id];
+  const p = panelShell("Botão «" + t("acc_" + id) + "»", LANGS.find(l => l[0] === lang)[1]);
+  const lab = el("label", "ed-lab", "Nome do botão"); const inp = el("input", "field"); inp.value = t("acc_" + id); inp.maxLength = 40;
+  lab.appendChild(inp); p.appendChild(lab);
+  const icons = el("div", "ed-icons"); icons.setAttribute("role", "group"); icons.setAttribute("aria-label", "Ícone");
+  let icon = (draft.tiles.custom[id] || {}).icon || id;
+  ICON_CHOICES.forEach(ic => {
+    const b = el("button", "ed-ico"); b.type = "button"; b.innerHTML = I[ic]; b.setAttribute("aria-label", "Ícone " + ic); b.setAttribute("aria-pressed", ic === icon);
+    b.addEventListener("click", () => { icon = ic; icons.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+    icons.appendChild(b);
+  });
+  if (isCustom) { p.appendChild(el("div", "ed-lab", "Ícone")); p.appendChild(icons); }
+  const row1 = el("div", "row ed-actions");
+  const ok = el("button", "btn", "Aplicar"); ok.type = "button";
+  ok.addEventListener("click", () => {
+    const v = inp.value.trim(); if (!v) return toast("O nome não pode ficar vazio", "");
+    if (v !== t("acc_" + id)) setDraftText("acc_" + id, v);
+    if (isCustom) draft.tiles.custom[id].icon = icon;
+    markDirty(); applyContentAll(); closePanel();
+  });
+  const open = el("button", "btn ghost", "Alterar o conteúdo da página ›"); open.type = "button";
+  open.addEventListener("click", () => { closePanel(); go("info:" + id); });
+  row1.appendChild(ok); row1.appendChild(open); p.appendChild(row1);
+  const row2 = el("div", "row ed-actions");
+  const mv = d => () => { const o = draft.tiles.order, i = o.indexOf(id), j = i + d; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; markDirty(); renderAcesso(); markEditables(); };
+  const left = el("button", "btn ghost small", "◀ Mais para trás"); left.type = "button"; left.addEventListener("click", mv(-1));
+  const right = el("button", "btn ghost small", "Mais para a frente ▶"); right.type = "button"; right.addEventListener("click", mv(1));
+  const hide = el("button", "btn ghost small", tileHidden(id) ? "Mostrar este botão" : "Esconder este botão"); hide.type = "button";
+  hide.addEventListener("click", () => { if (draft.tiles.hidden[id]) delete draft.tiles.hidden[id]; else draft.tiles.hidden[id] = true; markDirty(); renderAcesso(); markEditables(); openTilePanel(id); });
+  row2.appendChild(left); row2.appendChild(right); row2.appendChild(hide);
+  if (isCustom) {
+    const del = el("button", "btn ghost small", "Apagar esta página"); del.type = "button"; let armed = false;
+    del.addEventListener("click", () => {
+      if (!armed) { armed = true; del.textContent = "Tocar de novo para apagar"; del.classList.add("signal"); return; }
+      delete draft.tiles.custom[id]; draft.tiles.order = draft.tiles.order.filter(x => x !== id); delete draft.tiles.hidden[id];
+      Object.values(draft.info).forEach(m => { if (m) delete m[id]; }); Object.values(draft.t).forEach(m => { if (m) delete m["acc_" + id]; });
+      markDirty(); closePanel(); renderAcesso(); markEditables();
+    });
+    row2.appendChild(del);
+  }
+  p.appendChild(row2);
+  setTimeout(() => inp.focus(), 30);
+}
+function newCustomPage() {
+  ensureTiles();
+  const id = "p" + Date.now().toString(36);
+  draft.tiles.custom[id] = {icon: "info"}; draft.tiles.order.push(id);
+  draft.t.pt = draft.t.pt || {}; draft.t.pt["acc_" + id] = "Nova página";
+  draft.info.pt = draft.info.pt || {}; draft.info.pt[id] = {titulo: "Nova página", html: '<p class="lead">Escreva aqui a informação para os utentes.</p>'};
+  markDirty(); renderAcesso(); markEditables(); openTilePanel(id);
+}
+
+/* Páginas de informação: edição no próprio sítio, como num processador de texto */
+function setupInfoEditing() {
+  const ib = $("#info-body"), k = curScr();
+  if (!editing || !k.startsWith("info:")) { ib.removeAttribute("contenteditable"); $("#info-tools").hidden = true; return; }
+  ib.contentEditable = "true";
+  const h2 = ib.querySelector("h2"); if (h2) { h2.contentEditable = "false"; const sp = h2.querySelector("span"); if (sp) { sp.contentEditable = "true"; sp.classList.add("ed-title"); } }
+  ib.querySelectorAll("[data-go]").forEach(b => b.contentEditable = "false");
+  $("#info-tools").hidden = false;
+}
+function captureInfo() {
+  if (!editing) return;
+  const k = curScr(); if (!k.startsWith("info:")) return;
+  const id = k.slice(5), ib = $("#info-body"), sp = ib.querySelector("h2 span");
+  const copy = ib.cloneNode(true); const h = copy.querySelector("h2"); if (h) h.remove();
+  draft.info[lang] = draft.info[lang] || {};
+  draft.info[lang][id] = {titulo: (sp ? sp.textContent : "").replace(/\s+/g, " ").trim().slice(0, 120) || "Página", html: sanitizeHtml(copy.innerHTML)};
+}
+$("#info-body").addEventListener("input", () => { if (!editing) return; captureInfo(); editDirty++; renderEditBar(); });
+function infoCmd(cmd) {
+  const ib = $("#info-body"); const sel = window.getSelection();
+  if (!sel.rangeCount || !ib.contains(sel.anchorNode)) { ib.focus(); }
+  if (cmd === "bold") document.execCommand("bold");
+  else if (cmd === "list") document.execCommand("insertUnorderedList");
+  else if (cmd === "title") document.execCommand("formatBlock", false, "h3");
+  else if (cmd === "para") document.execCommand("formatBlock", false, "p");
+  else if (cmd === "undo") document.execCommand("undo");
+  else if (cmd === "addbox") {
+    let grid = ib.querySelector(".grid");
+    if (!grid) { grid = el("div", "grid"); ib.appendChild(grid); }
+    const box = el("div", "box"); box.innerHTML = "<h3>Título da caixa</h3><p>Texto da caixa.</p>"; grid.appendChild(box);
+    box.scrollIntoView({block: "nearest"});
+  } else if (cmd === "delbox") {
+    const node = sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement);
+    const box = node && node.closest(".box, .note, table");
+    if (!box || !ib.contains(box)) return toast("Escolha primeiro a caixa", "Toque dentro da caixa que quer apagar e carregue de novo em «Apagar caixa».");
+    box.remove();
+  }
+  captureInfo(); editDirty++; renderEditBar();
+}
+$$("#info-tools [data-cmd]").forEach(b => { b.addEventListener("mousedown", e => e.preventDefault()); b.addEventListener("click", () => infoCmd(b.dataset.cmd)); });
+
+/* Barra de edição */
+function renderEditBar() {
+  const bar = $("#edit-bar"); if (!editing) { bar.hidden = true; return; }
+  bar.hidden = false;
+  $("#edit-lang").textContent = LANGS.find(l => l[0] === lang)[1];
+  $("#edit-save").textContent = editDirty ? "Guardar alterações" : "Guardado";
+  $("#edit-save").disabled = !editDirty;
+  $("#edit-where").textContent = contWhere() === "local" ? "Demonstração: as alterações ficam só neste navegador." : contWhere() === "srv" ? "As alterações ficam guardadas no servidor da USF e aparecem logo em todos os ecrãs." : "As alterações ficam guardadas com a aplicação.";
+}
+async function doSave() {
+  captureInfo();
+  if (contWhere() === "srv" && !deskPw) return askPw();
+  const btn = $("#edit-save"); btn.disabled = true; btn.textContent = "A guardar…";
+  const data = {t: draft.t, info: draft.info, tiles: draft.tiles || null, guardado: Date.now()};
+  const versoes = [{t: data.guardado, dados: clone(data)}, ...(CONT.versoes || [])].slice(0, 10);
+  data.versoes = versoes;
+  try {
+    await saveContent(data);
+    CONT = clone(data); editDirty = 0; renderEditBar(); renderContCard();
+    toast("Alterações guardadas", "O ecrã dos utentes já mostra a versão nova.");
+  } catch (e) {
+    if (String(e.message) === "palavra-passe") askPw("A palavra-passe não está certa. Escreva-a de novo.");
+    else toast("Não foi possível guardar", "Confirme a ligação ao servidor da USF e tente de novo.");
+    renderEditBar();
+  }
+}
+function askPw(msg) {
+  const p = panelShell("Confirmar a palavra-passe", "");
+  p.appendChild(el("p", "muted", msg || "Para guardar no servidor da USF, escreva a palavra-passe do secretariado."));
+  const inp = el("input", "field"); inp.type = "password"; inp.autocomplete = "off"; inp.setAttribute("aria-label", "Palavra-passe do secretariado"); p.appendChild(inp);
+  const ok = el("button", "btn", "Guardar"); ok.type = "button";
+  const go_ = () => { deskPw = inp.value.trim(); if (!deskPw) return; closePanel(); doSave(); };
+  ok.addEventListener("click", go_); inp.addEventListener("keydown", e => { if (e.key === "Enter") go_(); });
+  const row = el("div", "row ed-actions"); row.appendChild(ok); p.appendChild(row);
+  setTimeout(() => inp.focus(), 30);
+}
+function openHistory() {
+  const p = panelShell("Histórico de alterações", "últimas 10 versões guardadas");
+  const vs = CONT.versoes || [];
+  if (!vs.length) p.appendChild(el("p", "muted", "Ainda não há versões guardadas."));
+  vs.forEach((v, i) => {
+    const row = el("div", "row ed-hist");
+    const d = new Date(v.t);
+    row.appendChild(el("span", null, d.toLocaleDateString("pt-PT") + " às " + d.toLocaleTimeString("pt-PT", {hour: "2-digit", minute: "2-digit"}) + (i === 0 ? " (atual)" : "")));
+    if (i > 0) { const b = el("button", "btn ghost small", "Repor esta versão"); b.type = "button";
+      b.addEventListener("click", () => { const dd = clone(v.dados); draft = {t: dd.t || {}, info: dd.info || {}, tiles: dd.tiles || null}; markDirty(); applyContentAll(); showScr(); closePanel(); toast("Versão reposta", "Confira e carregue em «Guardar alterações» para a publicar."); });
+      row.appendChild(b); }
+    p.appendChild(row);
+  });
+  const reset = el("button", "btn ghost small", "Voltar aos textos originais (de fábrica)"); reset.type = "button"; let armed = false;
+  reset.addEventListener("click", () => {
+    if (!armed) { armed = true; reset.textContent = "Tocar de novo para voltar aos originais"; reset.classList.add("signal"); return; }
+    draft = {t: {}, info: {}, tiles: null}; markDirty(); applyContentAll(); showScr(); closePanel(); toast("Textos originais repostos", "Carregue em «Guardar alterações» para os publicar.");
+  });
+  const r2 = el("div", "row ed-actions"); r2.appendChild(reset); p.appendChild(r2);
+}
+function openEditHelp() {
+  const p = panelShell("Como alterar o ecrã dos utentes", "");
+  const ol = el("ol", "ed-help");
+  ["Os textos que pode mudar têm um contorno tracejado. Toque num deles, escreva o texto novo e carregue em «Aplicar».",
+   "Para mudar um botão de informação (nome, ordem, esconder), toque nele. Para mudar o que aparece dentro, escolha «Alterar o conteúdo da página».",
+   "Dentro de uma página de informação, escreva diretamente no texto, como num processador de texto. Use a barra de cima para negrito, títulos, listas e caixas.",
+   "«Nova página» acrescenta um botão novo ao ecrã inicial, com a sua própria página.",
+   "Nada muda para os utentes até carregar em «Guardar alterações». Se se enganar, use «Histórico» para repor uma versão anterior.",
+   "Para alterar a versão noutra língua, escolha a língua no topo do ecrã. Se não houver tradução, os textos alterados aparecem em português."
+  ].forEach(s => ol.appendChild(el("li", null, s)));
+  p.appendChild(ol);
+}
+function renderContCard() {
+  const e = $("#cont-last"); if (!e) return;
+  e.textContent = CONT.guardado ? "Última alteração: " + new Date(CONT.guardado).toLocaleDateString("pt-PT") + " às " + new Date(CONT.guardado).toLocaleTimeString("pt-PT", {hour: "2-digit", minute: "2-digit"}) : "Ainda sem alterações: o ecrã mostra os textos originais.";
+}
+$("#btn-edit-ecra").addEventListener("click", startEdit);
+$("#edit-save").addEventListener("click", doSave);
+$("#edit-hist").addEventListener("click", openHistory);
+$("#edit-help").addEventListener("click", openEditHelp);
+let exitArmed = null;
+$("#edit-exit").addEventListener("click", e => {
+  if (editDirty && !exitArmed) { e.currentTarget.textContent = "Sair sem guardar? Tocar de novo"; e.currentTarget.classList.add("signal"); exitArmed = setTimeout(() => { exitArmed = null; $("#edit-exit").textContent = "Sair"; $("#edit-exit").classList.remove("signal"); }, 4000); return; }
+  clearTimeout(exitArmed); exitArmed = null; $("#edit-exit").textContent = "Sair"; $("#edit-exit").classList.remove("signal"); stopEdit();
+});
+window.addEventListener("beforeunload", e => { if (editing && editDirty) { e.preventDefault(); e.returnValue = ""; } });
+loadContentLocal();
+window.addEventListener("storage", e => { if (e.key === CONT_KEY && !srv && !contDoc) loadContentLocal(); });
+
+renderAcesso(); applyTop(); renderContCard();
 /* ================= Aplicação instalável e sem rede ================= */
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !/claude|anthropic/.test(location.hostname) && window.isSecureContext) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
@@ -2743,6 +3215,11 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !/cla
       if (typeof dbDoc.onSnapshot === "function") dbDoc.onSnapshot(apply, () => {}); else dbDoc.get().then(apply).catch(() => {});
     } catch (e) { dbDoc = null; }
     renderVideos();
+    try {
+      contDoc = db.doc("conteudos/ecra-textos");
+      const applyC = sn => { const d = sn && typeof sn.data === "function" ? sn.data() : (sn && sn.data !== undefined ? sn.data : sn); if (d && typeof d === "object" && (d.t || d.info || d.tiles)) setContent(d); };
+      if (typeof contDoc.onSnapshot === "function") contDoc.onSnapshot(applyC, () => {}); else contDoc.get().then(applyC).catch(() => {});
+    } catch (e) { contDoc = null; }
     try {
       audioDoc = db.doc("conteudos/audios-telefone");
       const applyA = sn => { const d = sn && typeof sn.data === "function" ? sn.data() : (sn && sn.data !== undefined ? sn.data : sn); const v = {}; if (d && typeof d === "object") Object.keys(d).forEach(k => { if (GRAV_BY[k] && typeof d[k] === "string" && /^[\w-]{1,80}$/.test(d[k])) v[k] = d[k]; }); audios = v; renderGrav(); };

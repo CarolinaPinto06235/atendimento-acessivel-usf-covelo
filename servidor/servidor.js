@@ -28,7 +28,7 @@ const TIPOS = {
   ".svg": "image/svg+xml", ".ico": "image/x-icon", ".mp4": "video/mp4", ".webm": "audio/webm", ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".wav": "audio/wav", ".ogg": "audio/ogg", ".md": "text/plain; charset=utf-8"
 };
 /* Ficheiros que nunca são servidos */
-const PROIBIDO = /(^|[\\/])(\.git|servidor|instalar|node_modules)([\\/]|$)|(^|[\\/])\./;
+const PROIBIDO = /(^|[\\/])(\.git|servidor|instalar|node_modules|dados)([\\/]|$)|(^|[\\/])\./;
 
 /* Gravações da voz do telefone: pasta audios/ (guardadas no disco, porque não têm dados pessoais) */
 const PASTA_AUDIOS = path.join(RAIZ, "audios");
@@ -47,6 +47,25 @@ function listaAudios() {
   return out;
 }
 function apagarAudio(id) { for (const e of EXT_AUDIO) { try { fs.unlinkSync(path.join(PASTA_AUDIOS, id + "." + e)); } catch (err) {} } }
+
+/* Textos do ecrã alterados pelo secretariado: ficam em dados/conteudos-ecra.json (não têm dados pessoais) */
+const crypto = require("crypto");
+const PASTA_DADOS = path.join(RAIZ, "dados");
+const FICH_CONTEUDOS = path.join(PASTA_DADOS, "conteudos-ecra.json");
+function hashSecretariado() {
+  try {
+    const html = fs.readFileSync(path.join(RAIZ, "index.html"), "utf8");
+    const salt = /const SALT = "([^"]+)"/.exec(html), h = /secretariado: "([0-9a-f]{64})"/.exec(html);
+    return salt && h ? {salt: salt[1], hash: h[1]} : null;
+  } catch (e) { return null; }
+}
+function palavraPasseCerta(pw) {
+  const h = hashSecretariado(); if (!h || !pw) return false;
+  const calc = crypto.createHash("sha256").update(h.salt + "secretariado:" + String(pw).trim()).digest("hex");
+  return crypto.timingSafeEqual(Buffer.from(calc), Buffer.from(h.hash));
+}
+function lerConteudos() { try { return JSON.parse(fs.readFileSync(FICH_CONTEUDOS, "utf8")); } catch (e) { return {}; } }
+let falhasPw = 0, esperaPw = 0;
 
 let estado = null;                 // último estado partilhado {rev, next, chats, reqs, entradas, calls}
 const clientes = new Map();        // id -> {res, funcao, presenca, desde}
@@ -108,6 +127,21 @@ async function api(req, res, url) {
     return json(res, 200, {ok: true});
   }
   if (url.pathname === "/api/audios" && req.method === "GET") return json(res, 200, listaAudios());
+
+  if (url.pathname === "/api/conteudos" && req.method === "GET") return json(res, 200, lerConteudos());
+  if (url.pathname === "/api/conteudos" && req.method === "POST") {
+    if (Date.now() < esperaPw) return json(res, 429, {ok: false, erro: "Demasiadas tentativas. Aguarde um minuto."});
+    let m;
+    try { m = JSON.parse(await lerCorpo(req, 2 * 1024 * 1024)); } catch (e) { return json(res, 400, {ok: false}); }
+    if (!m || !palavraPasseCerta(m.pw)) { if (++falhasPw >= 5) { esperaPw = Date.now() + 60000; falhasPw = 0; } return json(res, 403, {ok: false, erro: "Palavra-passe errada."}); }
+    falhasPw = 0;
+    if (!m.data || typeof m.data !== "object") return json(res, 400, {ok: false});
+    fs.mkdirSync(PASTA_DADOS, {recursive: true});
+    const tmp = FICH_CONTEUDOS + ".tmp";
+    fs.writeFileSync(tmp, JSON.stringify(m.data)); fs.renameSync(tmp, FICH_CONTEUDOS);   // escrita segura: nunca fica um ficheiro a meio
+    difundir({type: "conteudos"});
+    return json(res, 200, {ok: true});
+  }
 
   if (url.pathname === "/api/audio" && (req.method === "POST" || req.method === "DELETE")) {
     if (!local(req)) return json(res, 403, {ok: false, erro: "As gravações só se mudam no computador do servidor."});

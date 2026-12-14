@@ -75,6 +75,10 @@ Se o auscultador não tiver gancho, o telefone «pega» com qualquer tecla e «p
 
 No **computador do servidor**, abra a consola do secretariado e use «Voz do telefone: gravações → Ver e gravar as frases». As gravações ficam na pasta `audios` e passam logo para o telefone. O texto de cada frase está em `GRAVACOES.md`.
 
+### Alterar os textos do ecrã
+
+Na consola do secretariado, carregue em **«✎ Editar o ecrã dos utentes»**. As alterações ficam guardadas na pasta `dados` do computador do servidor. Para não as perder ao mudar de computador, copie essa pasta para o computador novo.
+
 ## 5. Televisão da sala de espera
 
 Execute `instalar\Instalar-Sala-de-Espera.bat`, escreva o nome ou o IP do computador do secretariado e entre com o código do ecrã tátil.

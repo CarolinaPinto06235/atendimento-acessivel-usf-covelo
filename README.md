@@ -148,3 +148,18 @@ As frases do telefone podem ser gravadas por uma pessoa, tal como os vídeos de 
   - No GitHub Pages, põem-se os ficheiros na pasta `audios/`.
 - **Várias de uma vez:** «Carregar várias gravações de uma vez» aceita vários ficheiros. Ouve-se cada um e escolhe-se a frase numa lista. Serve, por exemplo, para o Gravador do iPhone, que dá a todas as gravações o nome da rua. Se o ficheiro já tiver o nome da frase (por exemplo `boas_vindas.m4a`), a frase fica escolhida sozinha.
 - **No telefone:** usa a gravação quando existe e a voz sintética quando falta. Os números de utente e as senhas são ditos juntando as gravações dos algarismos (zero a nove) e da letra A. O nome dito pela pessoa é sempre lido pela voz sintética.
+
+## O secretariado altera o ecrã dos utentes (modo de edição)
+
+Na consola do secretariado, o cartão **«Ecrã dos utentes: textos e páginas»** tem o botão **«✎ Editar o ecrã dos utentes»**. Abre o ecrã tátil tal como os utentes o veem, com uma barra azul em baixo.
+
+- **Textos:** os que se podem mudar têm um contorno tracejado. Toca-se num, escreve-se o texto novo e carrega-se em «Aplicar». Estão incluídos as boas-vindas, os dois cartões, o aviso «Quando estamos fechados», o aviso SNS 24/112, o aviso de proteção de dados e o horário, telefone e e-mail do topo. Os textos destacados (boas-vindas, aviso SNS 24) têm o botão Negrito.
+- **Botões de informação:** ao tocar num botão, pode mudar-se o nome, a ordem (◀ ▶) e escondê-lo ou mostrá-lo. «Nova página» acrescenta um botão com a sua própria página e um ícone à escolha; as páginas novas podem ser apagadas.
+- **Páginas de informação:** escreve-se diretamente no texto, como num processador de texto. A barra de formatação tem Negrito, Título, Texto normal, Lista, + Caixa, Apagar caixa e Desfazer.
+- **Línguas:** escolhe-se a língua no topo do ecrã e altera-se a versão nessa língua. Um texto alterado em português aparece em português nas outras línguas até alguém escrever a tradução.
+- **Guardar:** nada muda para os utentes até carregar em «Guardar alterações». «Histórico» mostra as últimas 10 versões e permite repor uma delas, ou voltar aos textos originais. Ao sair com alterações por guardar, pede um segundo toque.
+- **Onde fica guardado:**
+  - No programa instalado: no servidor, em `dados/conteudos-ecra.json`. Aparece logo em todos os ecrãs e continua lá depois de desligar. Para guardar é preciso a palavra-passe do secretariado; o servidor confirma-a.
+  - No claude.ai: fica guardado com a aplicação.
+  - Na demonstração do GitHub Pages: fica só nesse navegador.
+- **Segurança:** o texto formatado é limpo antes de aparecer, para não passarem scripts nem ligações para fora do ecrã.
