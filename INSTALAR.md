@@ -71,13 +71,13 @@ O programa já reconhece os algarismos 0–9, `*`, `#`, a tecla `A` (Ajuda) e a 
 
 Se o auscultador não tiver gancho, o telefone «pega» com qualquer tecla e «pousa» sozinho ao fim de 3 minutos sem uso.
 
-### Gravar a voz do telefone
+### Vídeos do intérprete e voz do telefone
 
-No **computador do servidor**, abra a consola do secretariado e use «Voz do telefone: gravações → Ver e gravar as frases». As gravações ficam na pasta `audios` e passam logo para o telefone. O texto de cada frase está em `GRAVACOES.md`.
+Na consola do secretariado, separador **«Conteúdos do ecrã»**, use **«Adicionar ficheiros do computador»** em «Vídeos do intérprete» ou em «Voz do telefone». Os ficheiros ficam nas pastas `videos` e `audios` do servidor e passam logo para o ecrã e para o telefone. O texto de cada frase está em `GRAVACOES.md`.
 
 ### Alterar os textos do ecrã
 
-Na consola do secretariado, carregue em **«✎ Editar o ecrã dos utentes»**. As alterações ficam guardadas na pasta `dados` do computador do servidor. Para não as perder ao mudar de computador, copie essa pasta para o computador novo.
+Na consola do secretariado, separador **«Conteúdos do ecrã»**, carregue em **«✎ Editar o ecrã dos utentes»**. As alterações ficam guardadas na pasta `dados` do computador do servidor. Para não as perder ao mudar de computador, copie essa pasta para o computador novo.
 
 ## 5. Televisão da sala de espera
 

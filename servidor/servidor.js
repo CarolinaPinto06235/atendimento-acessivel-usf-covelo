@@ -25,28 +25,45 @@ const MAX_CORPO = 1024 * 1024; // 1 MB por mensagem
 const TIPOS = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
   ".json": "application/json; charset=utf-8", ".webmanifest": "application/manifest+json", ".png": "image/png",
-  ".svg": "image/svg+xml", ".ico": "image/x-icon", ".mp4": "video/mp4", ".webm": "audio/webm", ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".wav": "audio/wav", ".ogg": "audio/ogg", ".md": "text/plain; charset=utf-8"
+  ".svg": "image/svg+xml", ".ico": "image/x-icon", ".mp4": "video/mp4", ".m4v": "video/mp4", ".mov": "video/quicktime", ".webm": "audio/webm", ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".wav": "audio/wav", ".ogg": "audio/ogg", ".md": "text/plain; charset=utf-8"
 };
 /* Ficheiros que nunca são servidos */
 const PROIBIDO = /(^|[\\/])(\.git|servidor|instalar|node_modules|dados)([\\/]|$)|(^|[\\/])\./;
 
-/* Gravações da voz do telefone: pasta audios/ (guardadas no disco, porque não têm dados pessoais) */
-const PASTA_AUDIOS = path.join(RAIZ, "audios");
-const EXT_AUDIO = ["mp3", "m4a", "wav", "ogg", "webm"];
-const ID_AUDIO = /^[a-z0-9_]{1,40}$/;
+/* Ficheiros carregados pelo secretariado: gravações da voz do telefone (audios/) e vídeos do intérprete (videos/).
+   Não têm dados pessoais, por isso ficam guardados no disco. */
+const MEDIA = {
+  audio: {pasta: path.join(RAIZ, "audios"), ext: ["mp3", "m4a", "wav", "ogg", "webm"], max: 15 * 1024 * 1024, aviso: "audios"},
+  video: {pasta: path.join(RAIZ, "videos"), ext: ["mp4", "webm", "mov", "m4v"], max: 300 * 1024 * 1024, aviso: "videos"}
+};
+const PASTA_AUDIOS = MEDIA.audio.pasta;
+const ID_MEDIA = /^[a-z0-9_-]{1,48}$/;
 const local = req => ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress);
-function listaAudios() {
-  const out = {};
+function listaMedia(tipo) {
+  const m = MEDIA[tipo], out = {}, re = new RegExp("^([a-z0-9_-]{1,48})\\.(" + m.ext.join("|") + ")$");
   try {
-    for (const f of fs.readdirSync(PASTA_AUDIOS)) {
-      const m = /^([a-z0-9_]{1,40})\.(mp3|m4a|wav|ogg|webm)$/.exec(f); if (!m) continue;
-      const v = Math.round(fs.statSync(path.join(PASTA_AUDIOS, f)).mtimeMs);
-      out[m[1]] = "audios/" + f + "?v=" + v;
+    for (const f of fs.readdirSync(m.pasta)) {
+      const r = re.exec(f); if (!r) continue;
+      out[r[1]] = path.basename(m.pasta) + "/" + f + "?v=" + Math.round(fs.statSync(path.join(m.pasta, f)).mtimeMs);
     }
   } catch (e) {}
   return out;
 }
-function apagarAudio(id) { for (const e of EXT_AUDIO) { try { fs.unlinkSync(path.join(PASTA_AUDIOS, id + "." + e)); } catch (err) {} } }
+const listaAudios = () => listaMedia("audio");
+function apagarMedia(tipo, id) { for (const e of MEDIA[tipo].ext) { try { fs.unlinkSync(path.join(MEDIA[tipo].pasta, id + "." + e)); } catch (err) {} } }
+/* Guarda o ficheiro à medida que chega (sem o guardar todo na memória) */
+function receberFicheiro(req, destino, max) {
+  return new Promise((ok, falha) => {
+    const tmp = destino + ".parte"; let tam = 0, fim = false;
+    const out = fs.createWriteStream(tmp);
+    const erro = e => { if (fim) return; fim = true; out.destroy(); try { fs.unlinkSync(tmp); } catch (x) {} falha(e); };
+    req.on("data", d => { tam += d.length; if (tam > max) { erro(new Error("grande")); req.destroy(); } });
+    req.on("error", erro);
+    out.on("error", erro);
+    out.on("finish", () => { if (fim) return; fim = true; if (!tam) { try { fs.unlinkSync(tmp); } catch (x) {} return falha(new Error("vazio")); } fs.renameSync(tmp, destino); ok(tam); });
+    req.pipe(out);
+  });
+}
 
 /* Textos do ecrã alterados pelo secretariado: ficam em dados/conteudos-ecra.json (não têm dados pessoais) */
 const crypto = require("crypto");
@@ -126,7 +143,26 @@ async function api(req, res, url) {
     }
     return json(res, 200, {ok: true});
   }
-  if (url.pathname === "/api/audios" && req.method === "GET") return json(res, 200, listaAudios());
+  if (url.pathname === "/api/audios" && req.method === "GET") return json(res, 200, listaMedia("audio"));
+  if (url.pathname === "/api/videos" && req.method === "GET") return json(res, 200, listaMedia("video"));
+
+  const rm = /^\/api\/(audio|video)$/.exec(url.pathname);
+  if (rm && (req.method === "POST" || req.method === "DELETE")) {
+    const tipo = rm[1], m = MEDIA[tipo];
+    let pw = ""; try { pw = decodeURIComponent(String(req.headers["x-palavra-passe"] || "")); } catch (e) {}
+    if (!local(req) && !palavraPasseCerta(pw)) return json(res, 403, {ok: false, erro: "Palavra-passe do secretariado em falta ou errada."});
+    const id = String(url.searchParams.get("id") || ""), ext = String(url.searchParams.get("ext") || "").toLowerCase();
+    if (!ID_MEDIA.test(id)) return json(res, 400, {ok: false});
+    if (req.method === "DELETE") { apagarMedia(tipo, id); difundir({type: m.aviso}); return json(res, 200, {ok: true}); }
+    if (!m.ext.includes(ext)) return json(res, 400, {ok: false, erro: "Formato não aceite."});
+    fs.mkdirSync(m.pasta, {recursive: true});
+    const destino = path.join(m.pasta, id + "." + ext + ".novo");
+    try { await receberFicheiro(req, destino, m.max); } catch (e) { return json(res, e.message === "grande" ? 413 : 400, {ok: false}); }
+    apagarMedia(tipo, id);
+    fs.renameSync(destino, path.join(m.pasta, id + "." + ext));
+    difundir({type: m.aviso});
+    return json(res, 200, {ok: true});
+  }
 
   if (url.pathname === "/api/conteudos" && req.method === "GET") return json(res, 200, lerConteudos());
   if (url.pathname === "/api/conteudos" && req.method === "POST") {
@@ -168,7 +204,8 @@ function ficheiro(req, res, url) {
   if (!alvo.startsWith(RAIZ + path.sep) || PROIBIDO.test(path.relative(RAIZ, alvo))) { res.writeHead(404); return res.end("Não encontrado"); }
   fs.stat(alvo, (err, st) => {
     if (err || !st.isFile()) { res.writeHead(404, {"Content-Type": "text/plain; charset=utf-8"}); return res.end("Não encontrado"); }
-    const tipo = TIPOS[path.extname(alvo).toLowerCase()] || "application/octet-stream";
+    let tipo = TIPOS[path.extname(alvo).toLowerCase()] || "application/octet-stream";
+    if (/[\\/]videos[\\/][^\\/]+\.webm$/i.test(alvo)) tipo = "video/webm";
     const cab = {"Content-Type": tipo, "Cache-Control": /\.(html|js|webmanifest)$/.test(alvo) ? "no-cache" : "max-age=3600", "X-Content-Type-Options": "nosniff"};
     const intervalo = req.headers.range && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
     if (intervalo) {   // vídeos: permitir avançar/recuar

@@ -163,3 +163,15 @@ Na consola do secretariado, o cartão **«Ecrã dos utentes: textos e páginas»
   - No claude.ai: fica guardado com a aplicação.
   - Na demonstração do GitHub Pages: fica só nesse navegador.
 - **Segurança:** o texto formatado é limpo antes de aparecer, para não passarem scripts nem ligações para fora do ecrã.
+
+## Secretariado: dois separadores (14/12/2026)
+
+- **Atendimento** (o dia a dia):
+  - estado do ecrã e do telefone;
+  - **«Para tratar agora»**: só as chamadas do telefone e os pedidos de intérprete, cada um com uma frase clara e um só botão («Atender chamada», «Ligar ao utente» ou «Já tratei»); o que já foi tratado fica em «Já tratados»;
+  - **«Utentes que deram entrada»**, com «Nova» nas entradas recentes e o botão «Médico pronto»;
+  - **«Conversa escrita»**.
+- **Conteúdos do ecrã** (o que se prepara uma vez):
+  - **«Editar o ecrã dos utentes»**: além da página inicial, tudo o que está dentro de cada opção. Tocar num botão de informação abre a página para escrever; «⚙ Botão no ecrã inicial» muda o nome, a ordem ou esconde o botão. Em «Dificuldade auditiva» mudam-se as perguntas e respostas (a resposta também passa a ser dita pelo telefone) e os textos da conversa escrita, da videochamada e de «dar entrada». Os botões que abrem outro ecrã têm «Abrir este ecrã». Em modo de edição não se enviam mensagens nem se registam entradas.
+  - **Vídeos do intérprete** e **Voz do telefone**: «Adicionar ficheiros do computador» (vários de uma vez). Se o nome do ficheiro for o da frase (por exemplo `checkin.mp4`, `checkin-en.mp4`, `boas_vindas.mp3`), fica escolhido sozinho; se não, vê-se ou ouve-se o ficheiro e escolhe-se a frase numa lista. Em «Ver a lista» pode trocar-se ou apagar-se cada ficheiro.
+  - No programa instalado, os ficheiros ficam nas pastas `videos/` e `audios/` do servidor (até 300 MB por vídeo e 15 MB por áudio) e podem ser carregados de qualquer computador do secretariado com a palavra-passe.
